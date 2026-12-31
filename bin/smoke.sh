@@ -3,7 +3,8 @@ set -euo pipefail
 
 # Usage: ./bin/smoke.sh [path-to-phar]
 # Runs a built PHAR the way a user would: version, command list, help, init,
-# build, and watch with the dev server. Exits with 1 on the first failure.
+# build, and watch with the dev server, with and without the externalServer
+# setting. Exits with 1 on the first failure.
 # The port for the watch check can be set with PROTON_SMOKE_PORT.
 
 TARGET=${1:-builds/proton}
@@ -107,5 +108,23 @@ wait_for / "Second header" || fail "watch did not rebuild after a partial change
 kill "$WATCH_PID"
 wait "$WATCH_PID" 2>/dev/null || true
 WATCH_PID=""
+
+echo "==> Watch for another web server"
+echo 'externalServer: true' >> proton.yml
+php "$PHAR" watch > "$WORK/watch.log" 2>&1 &
+WATCH_PID=$!
+wait_for / "Second header" || fail "the dev server does not serve the home page with externalServer on"
+grep --quiet "localhost:$PORT/__reload" dist/index.html || fail "watch did not write the live reload script into the page"
+curl --silent --include --max-time 5 "http://localhost:$PORT/__reload" | grep --quiet --ignore-case "^Access-Control-Allow-Origin: \*" \
+    || fail "the reload check cannot be read from another server"
+[ "$(fetch / | grep --count "<script")" = "1" ] || fail "the dev server added a second live reload script"
+grep --quiet "__reload" dist/robots.txt && fail "the live reload script was written into robots.txt"
+
+kill "$WATCH_PID"
+wait "$WATCH_PID" 2>/dev/null || true
+WATCH_PID=""
+
+php "$PHAR" build > /dev/null
+grep --quiet "__reload" dist/index.html && fail "build left the live reload script in the page"
 
 echo "==> Smoke test passed"
