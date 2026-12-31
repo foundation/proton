@@ -20,8 +20,13 @@ class DevServer implements ProcessInterface
         $this->reloadFile = sys_get_temp_dir() . '/proton_reload_' . getmypid();
         $this->router     = $this->resolveRouter($routerSource ?? __DIR__ . '/../bin/router.php');
 
+        $php = new ExecutableFinder()->find('php');
+        if ($php === null) {
+            throw new Exceptions\BuildException('Could not find the php executable to start the dev server.');
+        }
+
         $command = [
-            new ExecutableFinder()->find('php'),
+            $php,
             '-S', "localhost:{$this->port}",
             '-t', $this->path,
             $this->router,
@@ -88,6 +93,25 @@ class DevServer implements ProcessInterface
                 @unlink($file);
             }
         }
+    }
+
+    /**
+     * Read and discard what the server has logged.
+     *
+     * `php -S` writes a line for every request. If nobody reads the pipe it
+     * fills up and the server stops answering, so the watcher calls this on
+     * every pass of its loop.
+     */
+    public function drainOutput(): void
+    {
+        if (!$this->process->isStarted()) {
+            return;
+        }
+
+        $this->process->getIncrementalOutput();
+        $this->process->getIncrementalErrorOutput();
+        $this->process->clearOutput();
+        $this->process->clearErrorOutput();
     }
 
     /**

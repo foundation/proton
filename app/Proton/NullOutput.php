@@ -11,4 +11,8 @@ class NullOutput implements Output
     public function detail(string $message): void
     {
     }
+
+    public function error(string $message): void
+    {
+    }
 }

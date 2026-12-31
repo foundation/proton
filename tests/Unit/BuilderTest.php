@@ -158,6 +158,11 @@ test('build prints build summary', function (): void {
         {
             $this->messages[] = $message;
         }
+
+        public function error(string $message): void
+        {
+            $this->messages[] = $message;
+        }
     };
 
     $builder = new Builder($output, $this->config, $this->data, $this->fsManager, $this->pageManager, $this->assetManager);

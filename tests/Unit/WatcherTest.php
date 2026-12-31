@@ -188,9 +188,9 @@ test('processBatch triggers sitemap rebuild for new page', function (): void {
 });
 
 test('processBatch triggers sitemap rebuild and page delete for deleted page', function (): void {
-    // Create dist file so deleteFromDist works
-    mkdir($this->tempDir . '/dist/pages', 0777, true);
-    file_put_contents($this->tempDir . '/dist/pages/old.html', '<h1>Old</h1>');
+    // The built output of src/pages/old.html (autoindex is on by default)
+    mkdir($this->tempDir . '/dist/old', 0777, true);
+    file_put_contents($this->tempDir . '/dist/old/index.html', '<h1>Old</h1>');
 
     $builder = Mockery::mock(Builder::class);
     $builder->shouldReceive('buildSitemap')->once();
@@ -207,6 +207,9 @@ test('processBatch triggers sitemap rebuild and page delete for deleted page', f
 
     $reflection = new ReflectionMethod($watcher, 'processBatch');
     $reflection->invoke($watcher, $changes);
+
+    expect(file_exists($this->tempDir . '/dist/old/index.html'))->toBeFalse();
+    expect(is_dir($this->tempDir . '/dist/old'))->toBeFalse();
 });
 
 test('processBatch triggers npm build for unknown file changes', function (): void {
@@ -264,4 +267,124 @@ test('processBatch handles mixed change types', function (): void {
 
     $reflection = new ReflectionMethod($watcher, 'processBatch');
     $reflection->invoke($watcher, $changes);
+});
+
+// A typo in a template or data file must not end the watch session.
+test('rebuild reports a failed build and keeps the watcher alive', function (): void {
+    $builder = Mockery::mock(Builder::class);
+    $builder->shouldReceive('compilePages')->once()->andThrow(new RuntimeException('Unexpected end of template in "header.html" at line 1.'));
+
+    $output = new class implements App\Proton\Output {
+        /** @var string[] */
+        public array $errors = [];
+
+        public function info(string $message): void
+        {
+        }
+
+        public function detail(string $message): void
+        {
+        }
+
+        public function error(string $message): void
+        {
+            $this->errors[] = $message;
+        }
+    };
+
+    $watcher = new Watcher($output, $this->config, $builder, $this->fsManager, $this->scanner, $this->server);
+
+    $changes = [
+        ['type' => FileScanner::EVENT_FILE_UPDATED, 'path' => 'src/partials/header.html'],
+    ];
+
+    $reflection = new ReflectionMethod($watcher, 'rebuild');
+
+    expect($reflection->invoke($watcher, $changes))->toBeFalse();
+    expect($output->errors)->toHaveCount(1);
+    expect($output->errors[0])->toContain('header.html');
+});
+
+test('rebuild returns true when the build succeeds', function (): void {
+    $builder = Mockery::mock(Builder::class);
+    $builder->shouldReceive('compilePages')->once();
+
+    $watcher = new Watcher($this->output, $this->config, $builder, $this->fsManager, $this->scanner, $this->server);
+
+    $changes = [
+        ['type' => FileScanner::EVENT_FILE_UPDATED, 'path' => 'src/partials/header.html'],
+    ];
+
+    $reflection = new ReflectionMethod($watcher, 'rebuild');
+
+    expect($reflection->invoke($watcher, $changes))->toBeTrue();
+});
+
+// --- deleted source files are removed from dist ---
+
+function deleteDuringWatch(object $test, string $path): void
+{
+    $builder = Mockery::mock(Builder::class);
+    $builder->shouldReceive('buildSitemap');
+
+    $watcher    = new Watcher($test->output, $test->config, $builder, $test->fsManager, $test->scanner, $test->server);
+    $reflection = new ReflectionMethod($watcher, 'processBatch');
+    $reflection->invoke($watcher, [['type' => FileScanner::EVENT_FILE_DELETED, 'path' => $path]]);
+}
+
+test('a deleted markdown page in a subfolder is removed from dist', function (): void {
+    mkdir($this->tempDir . '/dist/blog/post', 0777, true);
+    file_put_contents($this->tempDir . '/dist/blog/post/index.html', '<h1>Post</h1>');
+    file_put_contents($this->tempDir . '/dist/blog/index.html', '<h1>Blog</h1>');
+
+    deleteDuringWatch($this, 'src/pages/blog/post.md');
+
+    expect(file_exists($this->tempDir . '/dist/blog/post/index.html'))->toBeFalse();
+    expect(is_dir($this->tempDir . '/dist/blog/post'))->toBeFalse();
+    expect(file_exists($this->tempDir . '/dist/blog/index.html'))->toBeTrue();
+});
+
+test('a deleted page keeps its folder when other files are in it', function (): void {
+    mkdir($this->tempDir . '/dist/about', 0777, true);
+    file_put_contents($this->tempDir . '/dist/about/index.html', '<h1>About</h1>');
+    file_put_contents($this->tempDir . '/dist/about/team.jpg', 'image');
+
+    deleteDuringWatch($this, 'src/pages/about.html');
+
+    expect(file_exists($this->tempDir . '/dist/about/index.html'))->toBeFalse();
+    expect(file_exists($this->tempDir . '/dist/about/team.jpg'))->toBeTrue();
+});
+
+test('a deleted non-HTML page is removed from dist', function (): void {
+    file_put_contents($this->tempDir . '/dist/robots.txt', 'User-agent: *');
+
+    deleteDuringWatch($this, 'src/pages/robots.txt');
+
+    expect(file_exists($this->tempDir . '/dist/robots.txt'))->toBeFalse();
+});
+
+test('a deleted asset is removed from dist', function (): void {
+    mkdir($this->tempDir . '/dist/css', 0777, true);
+    file_put_contents($this->tempDir . '/dist/css/style.css', 'body{}');
+
+    deleteDuringWatch($this, 'src/assets/css/style.css');
+
+    expect(file_exists($this->tempDir . '/dist/css/style.css'))->toBeFalse();
+});
+
+test('a deleted asset is removed from dist when the assets folder is not two levels deep', function (): void {
+    $this->createConfigFile(['paths' => ['assets' => 'assets']]);
+    mkdir($this->tempDir . '/assets');
+    mkdir($this->tempDir . '/dist/css', 0777, true);
+    file_put_contents($this->tempDir . '/dist/css/style.css', 'body{}');
+
+    $config    = new Config();
+    $fsManager = new FilesystemManager($config);
+    $builder   = Mockery::mock(Builder::class);
+    $watcher   = new Watcher($this->output, $config, $builder, $fsManager, $this->scanner, $this->server);
+
+    $reflection = new ReflectionMethod($watcher, 'processBatch');
+    $reflection->invoke($watcher, [['type' => FileScanner::EVENT_FILE_DELETED, 'path' => 'assets/css/style.css']]);
+
+    expect(file_exists($this->tempDir . '/dist/css/style.css'))->toBeFalse();
 });

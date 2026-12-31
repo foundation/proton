@@ -41,6 +41,12 @@ The last row is how CSS and JavaScript sources fit in. If your Sass lives in `sr
 
 When you save several files at once, Proton waits for the changes to settle and then runs each step once.
 
+When you delete a page or an asset, Proton removes its output from `dist`.
+
+## Build Errors
+
+If a rebuild fails, for example because a template has a syntax error, Proton prints the error and keeps watching. The browser keeps showing the last good build. Fix the file and save it again.
+
 Files and folders whose names start with a dot are ignored.
 
 ## Live Reload
