@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/foundation/proton/develop/.github/assets/proton.png" alt="The Proton mascot: a white dog with an atom on its collar tag" width="64" height="100">
-</p>
+<picture><img src="https://raw.githubusercontent.com/foundation/proton/develop/.github/assets/proton.png" alt="The Proton mascot: a white dog with an atom on its collar tag" width="64"></picture>
 
 # Proton - CLI Tool for compiling web pages
 
