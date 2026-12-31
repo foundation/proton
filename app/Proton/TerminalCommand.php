@@ -21,6 +21,11 @@ class TerminalCommand implements ProcessInterface
         $this->process->stop();
     }
 
+    public function isSuccessful(): bool
+    {
+        return $this->process->isSuccessful();
+    }
+
     public function start(): void
     {
         if ($this->done === '' || $this->done === '0') {
