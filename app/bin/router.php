@@ -21,9 +21,18 @@ if ($uri === '/__reload') {
 }
 
 // 2. Let PHP serve static files normally for non-HTML requests
-$path    = parse_url((string)$uri, PHP_URL_PATH);
+$path    = rawurldecode((string)parse_url((string)$uri, PHP_URL_PATH));
 $docRoot = $_SERVER['DOCUMENT_ROOT'];
 $file    = $docRoot . $path;
+
+// Never read a file from outside the served folder (for example /../notes.html).
+// The check is on the requested path, so a symlink inside the folder still works.
+if (preg_match('#(^|[/\\\\])\.\.([/\\\\]|$)#', $path) === 1) {
+    http_response_code(404);
+    echo 'Not Found';
+
+    return true;
+}
 
 // If file exists and is not a directory, check if it's HTML
 if (is_file($file)) {

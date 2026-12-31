@@ -41,23 +41,47 @@ class Watcher
 
         $this->output->info('Watching...');
 
-        while ($this->running) {
-            $this->dispatchSignals();
+        try {
+            while ($this->running) {
+                $this->dispatchSignals();
+                $this->server->drainOutput();
 
-            $changes = $this->scanner->scan();
+                $changes = $this->scanner->scan();
 
-            if ($changes !== []) {
-                // Debounce: wait and re-scan until stable
-                $changes = $this->debounce($changes);
-                $this->processBatch($changes);
-                $this->server->notifyRebuild();
+                if ($changes !== []) {
+                    // Debounce: wait and re-scan until stable
+                    $changes = $this->debounce($changes);
+                    if ($this->rebuild($changes)) {
+                        $this->server->notifyRebuild();
+                    }
+                }
+
+                usleep($this->pollInterval);
             }
+        } finally {
+            $this->output->info('Stopping server...');
+            $this->server->stop();
+        }
+    }
 
-            usleep($this->pollInterval);
+    /**
+     * Rebuild for a batch of changes. A failed build, such as a template with
+     * a syntax error, is reported and the watcher keeps running.
+     *
+     * @param array<int, array{type: string, path: string}> $changes
+     */
+    protected function rebuild(array $changes): bool
+    {
+        try {
+            $this->processBatch($changes);
+        } catch (\Throwable $e) {
+            $this->output->error('Build failed: ' . $e->getMessage());
+            $this->output->info('Still watching. Fix the error and save the file again.');
+
+            return false;
         }
 
-        $this->output->info('Stopping server...');
-        $this->server->stop();
+        return true;
     }
 
     /**
@@ -219,21 +243,42 @@ class Watcher
 
     protected function deleteAsset(string $path): void
     {
-        // strip first two folders since it wont be in dist
-        $parts = explode(DIRECTORY_SEPARATOR, $path);
-        array_shift($parts);
-        array_shift($parts);
-        $deleteFile = implode(DIRECTORY_SEPARATOR, $parts);
-        $this->fsManager->deleteFromDist($deleteFile);
+        // Assets keep their path below the assets folder when copied to dist
+        $this->fsManager->deleteFromDist($this->relativeTo($path, $this->config->settings->paths->assets));
     }
 
+    /**
+     * Remove the built output of a deleted page. The output path follows the
+     * same rules as the build (extension mapping and autoindex folders). An
+     * `output` name set in the page's front matter is unknown once the file is gone.
+     */
     protected function deletePage(string $path): void
     {
-        // strip first folder since it wont be in dist
-        $parts = explode(DIRECTORY_SEPARATOR, $path);
-        array_shift($parts);
-        $deleteFile = implode(DIRECTORY_SEPARATOR, $parts);
-        $this->fsManager->deleteFromDist($deleteFile);
+        $info    = pathinfo($this->relativeTo($path, $this->config->settings->paths->pages));
+        $dirname = !isset($info['dirname']) || $info['dirname'] === '.' ? null : $info['dirname'];
+        $ext     = $info['extension'] ?? null;
+
+        $output = Page::buildOutputPath($info['filename'], $dirname, $ext, [], $this->config);
+        $this->fsManager->deleteFromDist($output);
+
+        // An autoindex page had a folder of its own; remove it when nothing is left in it
+        if (Page::usesIndexFolder($info['filename'], $ext, $this->config)) {
+            $this->fsManager->removeEmptyDistFolder(dirname($output));
+        }
+    }
+
+    /**
+     * The part of a watched file path below one of the configured folders.
+     */
+    protected function relativeTo(string $path, string $folder): string
+    {
+        $folder   = rtrim($folder, '/' . DIRECTORY_SEPARATOR);
+        $position = strpos($path, $folder);
+        if ($position === false) {
+            return $path;
+        }
+
+        return ltrim(substr($path, $position + strlen($folder)), '/' . DIRECTORY_SEPARATOR);
     }
 
     protected function isInPath(string $path, string $pathKey): bool

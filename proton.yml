@@ -12,7 +12,6 @@ minify: false
 pretty: true
 autoindex: true
 npmBuild: yarn
-devserver: browsersync
 layouts:
   default: default.html
   rules:

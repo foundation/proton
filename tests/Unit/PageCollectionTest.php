@@ -244,3 +244,16 @@ test('collection depth is 0 for root pages', function (): void {
     expect($pages[0]['depth'])->toBe(0);
     expect($pages[0]['parent'])->toBe('/');
 });
+
+test('a non-HTML page keeps its file name in URL and output path with autoindex on', function (): void {
+    $this->createPage('robots.txt', 'User-agent: *');
+    $this->createPage('blog/feed.xml', '<rss></rss>');
+
+    $config = new Config();
+    $pages  = PageCollection::collect(['robots.txt', 'blog/feed.xml'], $config);
+
+    expect($pages[0]['url'])->toBe('/robots.txt');
+    expect($pages[0]['outputPath'])->toBe('robots.txt');
+    expect($pages[1]['url'])->toBe('/blog/feed.xml');
+    expect($pages[1]['outputPath'])->toBe('blog/feed.xml');
+});

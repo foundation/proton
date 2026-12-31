@@ -391,3 +391,151 @@ test('draft pages are excluded from proton.pages in production', function (): vo
 
     putenv($originalEnv !== false ? "PROTON_ENV=$originalEnv" : 'PROTON_ENV');
 });
+
+// Regression tests for #23: `proton watch` recompiles in one long-running process.
+// Twig names a compiled template class after its file path, so a class that is
+// already loaded must not be reused once the source file has changed.
+test('recompiling picks up a changed partial in the same process', function (): void {
+    $this->createPartial('header.html', '<header>Old Header</header>');
+    $this->createPage('index.html', '{% include "header.html" %}', ['layout' => 'none']);
+
+    $config      = new Config();
+    $data        = new Data($config);
+    $fsManager   = new FilesystemManager($config);
+    $pageManager = new PageManager($config, $data, $fsManager);
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('Old Header');
+
+    $this->createPartial('header.html', '<header>New Header</header>');
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('New Header');
+});
+
+test('recompiling picks up a changed macro in the same process', function (): void {
+    file_put_contents(
+        $this->tempDir . '/src/macros/ui.html',
+        '{% macro badge(text) %}<span>old {{ text }}</span>{% endmacro %}'
+    );
+    $this->createPage(
+        'index.html',
+        '{% import "ui.html" as ui %}{{ ui.badge("hi") }}',
+        ['layout' => 'none']
+    );
+
+    $config      = new Config();
+    $data        = new Data($config);
+    $fsManager   = new FilesystemManager($config);
+    $pageManager = new PageManager($config, $data, $fsManager);
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('old hi');
+
+    file_put_contents(
+        $this->tempDir . '/src/macros/ui.html',
+        '{% macro badge(text) %}<span>new {{ text }}</span>{% endmacro %}'
+    );
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('new hi');
+});
+
+test('recompiling picks up a changed layout in the same process', function (): void {
+    $this->createLayout('default.html', '<html><body>old {% block content %}{% endblock %}</body></html>');
+    $this->createPage('index.html', '<h1>Home</h1>');
+
+    $config      = new Config();
+    $data        = new Data($config);
+    $fsManager   = new FilesystemManager($config);
+    $pageManager = new PageManager($config, $data, $fsManager);
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('old');
+
+    $this->createLayout('default.html', '<html><body>new {% block content %}{% endblock %}</body></html>');
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('new');
+});
+
+// --- block tags in pages: every form Twig accepts ---
+
+function compileOnePage(object $test, string $name, string $content, array $frontMatter = []): string
+{
+    return (function () use ($name, $content, $frontMatter): string {
+        $this->createLayout('default.html', '<main>{% block content %}{% endblock %}</main><aside>{% block sidebar %}none{% endblock %}</aside>');
+        $this->createPage($name, $content, $frontMatter);
+
+        $config      = new Config();
+        $data        = new Data($config);
+        $fsManager   = new FilesystemManager($config);
+        $pageManager = new PageManager($config, $data, $fsManager);
+        $pageManager->compilePages();
+
+        return (string)file_get_contents($this->tempDir . '/dist/index.html');
+    })->call($test);
+}
+
+test('a markdown page can close its block with a named endblock', function (): void {
+    $output = compileOnePage($this, 'index.md', "{% block content %}\n# Title\n{% endblock content %}");
+
+    expect($output)->toMatch('#<main>\s*<h1[^>]*>Title</h1>#');
+});
+
+test('a markdown page can use whitespace control on its block tags', function (): void {
+    $output = compileOnePage($this, 'index.md', "{%- block content -%}\n# Title\n{%- endblock -%}");
+
+    expect($output)->toMatch('#<main>\s*<h1[^>]*>Title</h1>#');
+});
+
+test('a markdown page can write its block tags without spaces', function (): void {
+    $output = compileOnePage($this, 'index.md', "{%block content%}\n# Title\n{%endblock%}");
+
+    expect($output)->toMatch('#<main>\s*<h1[^>]*>Title</h1>#');
+});
+
+test('a markdown page with two named blocks renders markdown in both', function (): void {
+    $output = compileOnePage($this, 'index.md', "{% block content %}\n# Title\n{% endblock content %}\n{% block sidebar %}\n*Side*\n{% endblock sidebar %}");
+
+    expect($output)->toMatch('#<main>\s*<h1[^>]*>Title</h1>#');
+    expect($output)->toMatch('#<aside>\s*<p><em>Side</em></p>#');
+});
+
+test('a markdown page that mentions the word endblock still gets its content block', function (): void {
+    $output = compileOnePage($this, 'index.md', "# Title\n\nUse the endblock tag to close a block.");
+
+    expect($output)->toMatch('#<main>\s*<h1[^>]*>Title</h1>#');
+    expect($output)->toContain('Use the endblock tag');
+});
+
+test('an html page that mentions the word endblock still gets its content block', function (): void {
+    $output = compileOnePage($this, 'index.html', '<p>Use the endblock tag to close a block.</p>');
+
+    expect($output)->toMatch('#<main>\s*<p>Use the endblock tag#');
+});
+
+test('a raw markdown page keeps block tags that are part of its text', function (): void {
+    $output = compileOnePage($this, 'index.md', "# Blocks\n\n`{% block content %}Hello{% endblock %}`", ['raw' => true]);
+
+    expect($output)->toMatch('#<main>\s*<h1[^>]*>Blocks</h1>#');
+    expect($output)->toContain('<code>{% block content %}Hello{% endblock %}</code>');
+});
+
+test('a raw markdown page keeps block tags in a fenced code example', function (): void {
+    $output = compileOnePage($this, 'index.md', "Example:\n\n```\n{% block title %}My title{% endblock title %}\n```\n", ['raw' => true]);
+
+    expect($output)->toContain('{% block title %}My title{% endblock title %}');
+});
+
+test('a raw markdown page without a layout keeps block tags too', function (): void {
+    $output = compileOnePage($this, 'index.md', '`{% block content %}Hello{% endblock %}`', ['raw' => true, 'layout' => 'none']);
+
+    expect($output)->toContain('<code>{% block content %}Hello{% endblock %}</code>');
+});
+
+test('a raw html page can close its block with a named endblock', function (): void {
+    $output = compileOnePage($this, 'index.html', '{% block content %}<p>{{ literal }}</p>{% endblock content %}', ['raw' => true]);
+
+    expect($output)->toMatch('#<main>\s*<p>\{\{ literal \}\}</p>#');
+});

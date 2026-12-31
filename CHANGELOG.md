@@ -2,6 +2,37 @@
 
 All notable changes to Proton are documented in this file.
 
+## [0.13.0] - 2026-12-31
+
+### Fixed
+- `proton watch` now picks up changes to layouts, partials, and macros. Previously only changes to pages showed up until you restarted watch. ([#23](https://github.com/foundation/proton/issues/23))
+- The `proton watch` dev server now works when Proton runs from the PHAR (Homebrew, Composer, and direct download installs). Previously every request returned a PHP fatal error because the server could not find its router script. ([#25](https://github.com/foundation/proton/issues/25))
+- `proton <command> --help` now shows the help for that command. In 0.12.2 it crashed.
+- `proton self-update` now exists in release builds. The PHAR was built in development mode, which left the command out and exposed Laravel Zero's development commands.
+- The `proton watch` dev server no longer stops answering after a few minutes. Nothing read the server's request log, so it filled up after about 690 requests and every later request hung.
+- A build error during `proton watch`, such as a typo in a template, no longer ends the watch session. The error is printed and Proton keeps watching, so you can fix the file and save again.
+- Deleting a page during `proton watch` now removes its output from `dist`. Previously the built page stayed until the next full build. Deleted assets are also removed correctly when `paths.assets` is not the default.
+- Pages that are not HTML, such as `robots.txt`, `feed.xml`, or a JSON file, are now written exactly as rendered. Previously they went through the HTML indenter or minifier, which collapsed their lines.
+- `proton init --template` no longer deletes a `.git` folder that was already there. It now refuses to run in a folder that is not empty, and stops with an error if the clone fails.
+- The `proton watch` dev server no longer serves `.html` files from outside the `dist` folder for a URL that contains `..`.
+- Block tags in a page now work in every form Twig accepts. A Markdown page that closed a block with a name (`{% endblock content %}`) failed to build, and one that used whitespace control (`{%- block content -%}`) or no spaces (`{%block content%}`) was not converted to HTML.
+- A page that has the word "endblock" in its text no longer fails to build. Proton took the word for a block tag and did not add the default content block.
+- Data files that describe the same part of the data are now merged, and the result is the same on every machine. Previously `blog.yml` and a `blog` folder could overwrite each other, depending on the order the filesystem listed them. Where two files set the same value, the more specific file wins: a file in a subfolder over a named file, and a named file over `data.yml`.
+
+### Added
+- Documentation for the `watch` command and live reload. ([#16](https://github.com/foundation/proton/issues/16))
+
+### Changed
+- Installation docs now explain how to find the Composer global bin directory, which differs between macOS and Linux. ([#17](https://github.com/foundation/proton/issues/17))
+- A Markdown page with `raw: true` now keeps `{% block %}` and `{% endblock %}` tags as text, like all other template syntax on the page. Previously they were removed, so a code example lost them. If a raw Markdown page used block tags to fill other blocks of its layout, those tags now show as text.
+- `autoindex` now applies only to HTML and PHP pages. A page such as `robots.txt` is written to `dist/robots.txt` and has the URL `/robots.txt`. Previously it was written to `dist/robots/index.txt`. If your site links to one of the old paths, update the link.
+- The PHAR is about half the size: 4.4 MB, was 9.1 MB. It no longer carries a copy of the Box build tool, desktop notification programs, and the test files of a CSS library, none of which Proton runs.
+- Proton now requires PHP 8.4.1 or later (was 8.4.0). Symfony 8.2 already needed 8.4.1, so this only makes the stated requirement match.
+- Updated dependencies: Laravel Zero 13, Symfony 8.2, `samdark/sitemap` 3.1, Pest 5, and PHPMD 3.
+
+### Removed
+- The `devserver` setting. It chose between BrowserSync and PHP's built-in server, and has done nothing since BrowserSync support was removed in 0.7.0. A config file that still has it keeps working, and `proton watch` tells you that you can remove it.
+
 ## [0.12.2] - 2026-04-01
 
 ### Changed

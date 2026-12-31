@@ -41,13 +41,12 @@ paths:
 |---|---|---|---|
 | `defaultExt` | string | `html` | Output file extension for pages with non-output extensions like `.md`, `.twig`, or `.pug`. |
 | `domain` | string | `https://www.example.com` | Your site's domain. Used when generating the sitemap. |
-| `autoindex` | bool | `true` | When enabled, non-index pages are wrapped in a subdirectory. For example, `about.html` outputs to `about/index.html` for clean URLs. |
+| `autoindex` | bool | `true` | When enabled, non-index pages are wrapped in a subdirectory. For example, `about.html` outputs to `about/index.html` for clean URLs. This applies to HTML and PHP pages only: a page such as `robots.txt` or `feed.xml` keeps its file name. |
 | `debug` | bool | `false` | Enables verbose build output and the Twig `dump()` debug function in templates. |
 | `pretty` | bool | `true` | Pretty-prints (indents) the HTML output for readability. |
 | `minify` | bool | `false` | Minifies the HTML output. When enabled, this overrides `pretty`. |
 | `sitemap` | bool | `true` | Generates a `sitemap.xml` in the dist directory after each build. |
 | `npmBuild` | string | `yarn build` | A shell command to run after pages are compiled. Typically used for CSS/JS bundling. Set to an empty string to disable. |
-| `devserver` | string | `php` | The dev server used during `proton watch`. |
 | `port` | int | `8000` | The port the dev server listens on during `proton watch`. |
 
 ### Layouts

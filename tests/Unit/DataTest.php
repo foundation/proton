@@ -263,3 +263,92 @@ test('yaml extension variants are supported', function (): void {
     expect($data->data['from_yml'])->toBeTrue();
     expect($data->data['extra'])->toBe(['from_yaml' => true]);
 });
+
+// --- data files that describe the same part of the data ---
+// The docs show three ways to write the same hierarchy: inside data.yml, in a
+// file named after the key, and in a folder. Used together they must merge,
+// and the result must not depend on the order the filesystem lists the files.
+
+test('a named file and a folder with the same name are merged', function (): void {
+    $this->createDataFile('blog.yml', ['title' => 'Blog']);
+    $this->createDataFile('blog/post1.yml', ['name' => 'One']);
+    $this->createDataFile('blog/post2.yml', ['name' => 'Two']);
+
+    $data = new Data(new Config());
+
+    expect($data->data['blog'])->toBe([
+        'title' => 'Blog',
+        'post1' => ['name' => 'One'],
+        'post2' => ['name' => 'Two'],
+    ]);
+});
+
+test('the same merge holds for names that sort the other way round', function (): void {
+    foreach (['a', 'm', 'z', 'Blog', 'x-y', 'x_y', 'n1'] as $name) {
+        $this->createDataFile("$name.yml", ['title' => $name]);
+        $this->createDataFile("$name/child.yml", ['name' => 'Child']);
+    }
+
+    $data = new Data(new Config());
+
+    foreach (['a', 'm', 'z', 'Blog', 'x-y', 'x_y', 'n1'] as $name) {
+        expect($data->data[$name])->toBe(['title' => $name, 'child' => ['name' => 'Child']]);
+    }
+});
+
+test('data.yml and a named file are merged and the named file wins', function (): void {
+    $this->createDataFile('data.yml', ['site' => ['name' => 'From data', 'url' => 'https://example.com']]);
+    $this->createDataFile('site.yml', ['name' => 'From site']);
+
+    $data = new Data(new Config());
+
+    expect($data->data['site'])->toBe(['name' => 'From site', 'url' => 'https://example.com']);
+});
+
+test('a file in a folder wins over a named file and over data.yml', function (): void {
+    $this->createDataFile('data.yml', ['level1' => ['level2' => ['prop' => 'data', 'a' => 1]]]);
+    $this->createDataFile('level1.yml', ['level2' => ['prop' => 'named', 'b' => 2]]);
+    $this->createDataFile('level1/level2.yml', ['prop' => 'folder', 'c' => 3]);
+
+    $data = new Data(new Config());
+
+    expect($data->data['level1']['level2'])->toBe(['prop' => 'folder', 'a' => 1, 'b' => 2, 'c' => 3]);
+});
+
+test('a list from a more specific file replaces the list, it is not merged by position', function (): void {
+    $this->createDataFile('data.yml', ['site' => ['tags' => ['a', 'b', 'c']]]);
+    $this->createDataFile('site.yml', ['tags' => ['x']]);
+
+    $data = new Data(new Config());
+
+    expect($data->data['site']['tags'])->toBe(['x']);
+});
+
+test('a folder can extend a key that data.yml holds as plain text', function (): void {
+    $this->createDataFile('data.yml', ['blog' => 'plain text']);
+    $this->createDataFile('blog/post1.yml', ['name' => 'One']);
+
+    $data = new Data(new Config());
+
+    expect($data->data['blog'])->toBe(['post1' => ['name' => 'One']]);
+});
+
+test('data.json and data.yml are merged at the root', function (): void {
+    $this->createJsonDataFile('data.json', ['title' => 'From json', 'json' => true]);
+    $this->createDataFile('data.yml', ['title' => 'From yml', 'yml' => true]);
+
+    $data = new Data(new Config());
+
+    expect($data->data['json'])->toBeTrue();
+    expect($data->data['yml'])->toBeTrue();
+    expect($data->data['title'])->toBe('From yml');
+});
+
+test('an empty data file does not remove the data of another file', function (): void {
+    $this->createDataFile('data.yml', ['blog' => ['title' => 'Blog']]);
+    file_put_contents($this->tempDir . '/src/data/blog.yml', '');
+
+    $data = new Data(new Config());
+
+    expect($data->data['blog'])->toBe(['title' => 'Blog']);
+});

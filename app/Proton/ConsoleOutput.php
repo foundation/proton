@@ -23,4 +23,12 @@ class ConsoleOutput implements Output
             $this->command->line("  $message");
         }
     }
+
+    /**
+     * Errors are shown even in quiet mode.
+     */
+    public function error(string $message): void
+    {
+        $this->command->error($message);
+    }
 }

@@ -11,17 +11,25 @@ use Symfony\Component\Process\Process;
 class DevServer implements ProcessInterface
 {
     public Process $process;
+    public string $router;
     protected string $reloadFile;
+    protected ?string $routerCopy = null;
 
-    public function __construct(public string $path, public int $port = 8000)
+    public function __construct(public string $path, public int $port = 8000, ?string $routerSource = null)
     {
         $this->reloadFile = sys_get_temp_dir() . '/proton_reload_' . getmypid();
+        $this->router     = $this->resolveRouter($routerSource ?? __DIR__ . '/../bin/router.php');
+
+        $php = new ExecutableFinder()->find('php');
+        if ($php === null) {
+            throw new Exceptions\BuildException('Could not find the php executable to start the dev server.');
+        }
 
         $command = [
-            new ExecutableFinder()->find('php'),
+            $php,
             '-S', "localhost:{$this->port}",
             '-t', $this->path,
-            realpath(__DIR__ . '/../bin/router.php'),
+            $this->router,
         ];
 
         $this->process = new Process(
@@ -29,6 +37,32 @@ class DevServer implements ProcessInterface
             env: ['PROTON_RELOAD_FILE' => $this->reloadFile],
             timeout: null,
         );
+    }
+
+    /**
+     * The server runs as a separate `php -S` process and needs the router as a
+     * real file. Inside the PHAR the router sits at a phar:// path, which
+     * realpath() cannot resolve, so the server gets a copy in the temp directory.
+     */
+    protected function resolveRouter(string $source): string
+    {
+        $real = realpath($source);
+        if ($real !== false) {
+            return $real;
+        }
+
+        $contents = is_file($source) ? file_get_contents($source) : false;
+        if ($contents === false) {
+            throw new Exceptions\BuildException("Could not read the dev server router script: $source");
+        }
+
+        $copy = sys_get_temp_dir() . '/proton_router_' . getmypid() . '.php';
+        if (file_put_contents($copy, $contents) === false) {
+            throw new Exceptions\BuildException("Could not write the dev server router script: $copy");
+        }
+        $this->routerCopy = $copy;
+
+        return $copy;
     }
 
     public function start(): void
@@ -53,10 +87,31 @@ class DevServer implements ProcessInterface
     {
         $this->process->stop();
 
-        // Clean up temp file
-        if (file_exists($this->reloadFile)) {
-            @unlink($this->reloadFile);
+        // Clean up temp files
+        foreach ([$this->reloadFile, $this->routerCopy] as $file) {
+            if ($file !== null && file_exists($file)) {
+                @unlink($file);
+            }
         }
+    }
+
+    /**
+     * Read and discard what the server has logged.
+     *
+     * `php -S` writes a line for every request. If nobody reads the pipe it
+     * fills up and the server stops answering, so the watcher calls this on
+     * every pass of its loop.
+     */
+    public function drainOutput(): void
+    {
+        if (!$this->process->isStarted()) {
+            return;
+        }
+
+        $this->process->getIncrementalOutput();
+        $this->process->getIncrementalErrorOutput();
+        $this->process->clearOutput();
+        $this->process->clearErrorOutput();
     }
 
     /**

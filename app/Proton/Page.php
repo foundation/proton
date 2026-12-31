@@ -8,10 +8,20 @@ namespace App\Proton;
 class Page
 {
     public const NOLAYOUT  = 'none';
-    public const ENDBLOCK  = 'endblock';
     public const LAYOUTKEY = 'layout';
     public const BATCHKEY  = 'batch';
     public const OUTPUTKEY = 'output';
+
+    /**
+     * A page's own block tags, in every form Twig accepts: `{% block name %}`,
+     * `{%- block name -%}`, `{%block name%}`, `{% endblock %}`, `{% endblock name %}`.
+     * The short form `{% block title 'text' %}` has no content to wrap and is not matched.
+     */
+    private const BLOCK_OPEN  = '/\{%[-~]?\s*block\s+(\w+)\s*[-~]?%\}/';
+    private const BLOCK_CLOSE = '/\{%[-~]?\s*endblock(?:\s+\w+)?\s*[-~]?%\}/';
+
+    /** Output extensions that are web pages. Only these get autoindex folders and HTML formatting. */
+    public const HTML_EXTENSIONS = ['html', 'htm', 'php'];
 
     /** @var array<string, mixed> */
     public array $data;
@@ -94,6 +104,35 @@ class Page
     }
 
     /**
+     * The extension a page is written with. Template extensions (md, pug, twig)
+     * and pages without an extension become the configured default.
+     */
+    public static function outputExtension(?string $ext, Config $config): string
+    {
+        if (in_array($ext, PageWriter::TEMPLATE_EXTENSIONS, true)) {
+            return $config->settings->defaultExt;
+        }
+
+        return $ext ?? $config->settings->defaultExt;
+    }
+
+    public static function isHtmlExtension(string $ext): bool
+    {
+        return in_array(strtolower($ext), self::HTML_EXTENSIONS, true);
+    }
+
+    /**
+     * Whether a page is written to its own folder as an index file, for a clean
+     * URL. A page such as robots.txt or feed.xml keeps its file name.
+     */
+    public static function usesIndexFolder(string $filename, ?string $ext, Config $config): bool
+    {
+        return $config->settings->autoindex
+            && $filename !== 'index'
+            && self::isHtmlExtension(self::outputExtension($ext, $config));
+    }
+
+    /**
      * @param array<string, mixed> $pageData
      */
     public static function buildUrl(
@@ -113,32 +152,24 @@ class Page
             $parts[] = $dirname;
         }
 
-        $isIndex   = $filename === 'index';
-        $autoindex = $config->settings->autoindex;
+        $outputExt = self::outputExtension($ext, $config);
 
-        if ($autoindex && !$isIndex) {
+        if (self::usesIndexFolder($filename, $ext, $config)) {
             // autoindex: /dir/page/ (clean URL)
             $parts[] = $filename;
 
             return '/' . implode('/', $parts) . '/';
         }
 
-        // Non-autoindex or index pages
-        $parts[] = $filename;
-
-        // Resolve extension
-        $outputExt = in_array($ext, PageWriter::TEMPLATE_EXTENSIONS, true)
-            ? $config->settings->defaultExt
-            : ($ext ?? $config->settings->defaultExt);
-
-        $path = '/' . implode('/', $parts) . '.' . $outputExt;
-
-        // For index files, provide clean URL: /dir/ instead of /dir/index.html
-        if ($isIndex) {
-            $path = '/' . ($dirname ? $dirname . '/' : '');
+        // For index pages, provide clean URL: /dir/ instead of /dir/index.html
+        if ($filename === 'index' && self::isHtmlExtension($outputExt)) {
+            return '/' . ($dirname ? $dirname . '/' : '');
         }
 
-        return $path;
+        // Non-autoindex pages and pages that are not HTML
+        $parts[] = $filename;
+
+        return '/' . implode('/', $parts) . '.' . $outputExt;
     }
 
     /**
@@ -161,15 +192,11 @@ class Page
         }
         $parts[] = $filename;
 
-        if ($config->settings->autoindex && $filename !== 'index') {
+        if (self::usesIndexFolder($filename, $ext, $config)) {
             $parts[] = 'index';
         }
 
-        $outputExt = in_array($ext, PageWriter::TEMPLATE_EXTENSIONS, true)
-            ? $config->settings->defaultExt
-            : ($ext ?? $config->settings->defaultExt);
-
-        return implode('/', $parts) . '.' . $outputExt;
+        return implode('/', $parts) . '.' . self::outputExtension($ext, $config);
     }
 
     /**
@@ -253,10 +280,21 @@ class Page
 
     private function addContentBlockWrapper(): void
     {
-        // Assign default content block if none defined in page template
-        if (!str_contains($this->content, self::ENDBLOCK)) {
+        // All of a raw markdown page is text. formatMarkdown() gives it its block.
+        if ($this->isRawMarkdown()) {
+            return;
+        }
+
+        // Assign default content block if none defined in page template. Look for
+        // a real block tag: the word "endblock" in the text of a page is not one.
+        if (preg_match(self::BLOCK_OPEN, $this->content) !== 1) {
             $this->content = '{% block content %}' . $this->content . '{% endblock %}';
         }
+    }
+
+    private function isRawMarkdown(): bool
+    {
+        return 'md' === $this->ext && $this->getPageData('raw') === true;
     }
 
     private function findLayoutRule(): ?string
@@ -273,28 +311,25 @@ class Page
     private function formatMarkdown(): void
     {
         if ('md' === $this->ext) {
-            $raw = $this->getPageData('raw') === true;
-
-            if ($raw) {
-                // In raw mode, the entire content is treated as literal markdown.
-                // Extract the {% extends %} tag (added by applyLayout) before wrapping,
-                // then strip block tags and wrap content in verbatim + markdown.
+            if ($this->isRawMarkdown()) {
+                // In raw mode, the entire content is treated as literal markdown,
+                // block tags included: a page may show them as an example.
+                // Extract the {% extends %} tag (added by applyLayout) before
+                // wrapping the content in verbatim + markdown.
                 $extends = '';
                 if (preg_match('/^(\{\%\s+extends\s+[^%]+\%\})/', $this->content, $m)) {
                     $extends       = $m[1];
                     $this->content = substr($this->content, strlen($m[0]));
                 }
-                $this->content = preg_replace('/\{\%\s+block\s+\S+\s+\%\}/', '', $this->content) ?? $this->content;
-                $this->content = preg_replace('/\{\%\s+endblock\s+\%\}/', '', $this->content) ?? $this->content;
                 $this->content = $extends
                     . '{% block content %}{% apply markdown_to_html %}{% verbatim %}'
                     . $this->content
                     . '{% endverbatim %}{% endapply %}{% endblock %}';
             } else {
-                // Start markdown filter after all start blocks
-                $this->content = preg_replace('/\{\%\s+block\s+(\S+)\s+\%\}/', '{% block ${1} %}{% apply markdown_to_html %}', $this->content) ?? $this->content;
+                // Start markdown filter after all start blocks. $0 keeps each tag as written.
+                $this->content = preg_replace(self::BLOCK_OPEN, '$0{% apply markdown_to_html %}', $this->content) ?? $this->content;
                 // End markdown filter before all endblocks
-                $this->content = preg_replace('/\{\%\s+endblock\s+\%\}/', '{% endapply %}{% endblock %}', $this->content) ?? $this->content;
+                $this->content = preg_replace(self::BLOCK_CLOSE, '{% endapply %}$0', $this->content) ?? $this->content;
             }
         }
     }
@@ -303,8 +338,8 @@ class Page
     {
         // For non-markdown files, wrap block content in verbatim when raw: true
         if ('md' !== $this->ext && $this->getPageData('raw') === true) {
-            $this->content = preg_replace('/\{\%\s+block\s+(\S+)\s+\%\}/', '{% block ${1} %}{% verbatim %}', $this->content) ?? $this->content;
-            $this->content = preg_replace('/\{\%\s+endblock\s+\%\}/', '{% endverbatim %}{% endblock %}', $this->content) ?? $this->content;
+            $this->content = preg_replace(self::BLOCK_OPEN, '$0{% verbatim %}', $this->content) ?? $this->content;
+            $this->content = preg_replace(self::BLOCK_CLOSE, '{% endverbatim %}$0', $this->content) ?? $this->content;
         }
     }
 }

@@ -1,4 +1,6 @@
-# Proton - CLI Tool for compiling web pages and email
+<picture><img src="https://raw.githubusercontent.com/foundation/proton/develop/.github/assets/proton.png" alt="The Proton mascot: a white dog with an atom on its collar tag" width="64"></picture>
+
+# Proton - CLI Tool for compiling web pages
 
 Just like an actual proton is only one part of an atom, Proton is just one piece of the core for your project. It is not intended to be a full fledged CMS. It does zero management of your JavaScript, CSS, Assets or any kind of API that you website may require. Proton can compile your webpage assets into HTML, PHP or whatever language you may require.
 

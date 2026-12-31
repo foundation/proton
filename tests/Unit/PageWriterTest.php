@@ -276,3 +276,78 @@ test('index page is not double-indexed with autoindex', function (): void {
     // Should NOT create blog/index/index.html
     expect(file_exists($this->tempDir . '/dist/blog/index/index.html'))->toBeFalse();
 });
+
+// --- pages that are not HTML (robots.txt, feeds, JSON) ---
+
+test('a non-HTML page is not wrapped in an index folder', function (): void {
+    $this->createPage('robots.txt', 'User-agent: *', ['layout' => 'none']);
+
+    $config = new Config();
+    $data   = new Data($config);
+    $page   = new Page('robots.txt', $config, $data);
+
+    $writer = new PageWriter($page, createTwig($config, $page), $config);
+    $writer->savePage();
+
+    expect(file_exists($this->tempDir . '/dist/robots.txt'))->toBeTrue();
+    expect(file_exists($this->tempDir . '/dist/robots/index.txt'))->toBeFalse();
+});
+
+test('a non-HTML page is written as rendered, without HTML indenting', function (): void {
+    $robots = "User-agent: *\nDisallow: /admin\n\nSitemap: https://example.com/sitemap.xml\n";
+    $this->createPage('robots.txt', $robots, ['layout' => 'none']);
+
+    $config = new Config();
+    $data   = new Data($config);
+    $page   = new Page('robots.txt', $config, $data);
+
+    $writer = new PageWriter($page, createTwig($config, $page), $config);
+    $writer->savePage();
+
+    expect(file_get_contents($this->tempDir . '/dist/robots.txt'))->toBe($robots);
+});
+
+test('a non-HTML page is not minified', function (): void {
+    $this->createConfigFile(['minify' => true]);
+    $feed = '<rss version="2.0"><channel><link>https://example.com</link><description><![CDATA[<p>hi</p>]]></description></channel></rss>';
+    $this->createPage('feed.xml', $feed, ['layout' => 'none']);
+
+    $config = new Config();
+    $data   = new Data($config);
+    $page   = new Page('feed.xml', $config, $data);
+
+    $writer = new PageWriter($page, createTwig($config, $page), $config);
+    $writer->savePage();
+
+    expect(file_get_contents($this->tempDir . '/dist/feed.xml'))->toBe($feed);
+});
+
+test('a page with a non-HTML output name is written as rendered', function (): void {
+    $feed = "<rss>\n<channel>\n<title>A  B</title>\n</channel>\n</rss>";
+    $this->createPage('feed.html', $feed, ['layout' => 'none', 'output' => 'feed.xml']);
+
+    $config = new Config();
+    $data   = new Data($config);
+    $page   = new Page('feed.html', $config, $data);
+
+    $writer = new PageWriter($page, createTwig($config, $page), $config);
+    $writer->savePage();
+
+    expect(file_get_contents($this->tempDir . '/dist/feed.xml'))->toBe($feed);
+});
+
+test('HTML and PHP pages still get an index folder', function (): void {
+    $this->createPage('about.html', '<p>About</p>', ['layout' => 'none']);
+    $this->createPage('contact.php', '<p>Contact</p>', ['layout' => 'none']);
+
+    $config = new Config();
+    $data   = new Data($config);
+    foreach (['about.html', 'contact.php'] as $name) {
+        $page   = new Page($name, $config, $data);
+        $writer = new PageWriter($page, createTwig($config, $page), $config);
+        $writer->savePage();
+    }
+
+    expect(file_exists($this->tempDir . '/dist/about/index.html'))->toBeTrue();
+    expect(file_exists($this->tempDir . '/dist/contact/index.php'))->toBeTrue();
+});

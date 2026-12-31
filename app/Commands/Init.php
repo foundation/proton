@@ -29,7 +29,7 @@ class Init extends Command
     /**
      * Execute the console command.
      */
-    public function handle(): void
+    public function handle(): int
     {
         $config    = app(Config::class);
         $fsManager = app(FilesystemManager::class);
@@ -41,10 +41,25 @@ class Init extends Command
                 $clone = $templateOption;
             }
             if (preg_match("/^http\S+git$/", $clone)) {
+                // The template is cloned into this folder and its .git folder is then
+                // removed. In a folder with content, that could be the user's own .git.
+                if (!$this->currentFolderIsEmpty()) {
+                    $this->error('The current folder is not empty. Run `proton init --template` in an empty folder.');
+
+                    return self::FAILURE;
+                }
+
                 $this->info("Cloning $clone");
                 $command = "git clone $clone .";
                 $process = new TerminalCommand($command);
                 $process->start();
+
+                if (!$process->isSuccessful()) {
+                    $this->error("Could not clone $clone");
+
+                    return self::FAILURE;
+                }
+
                 FilesystemManager::removeDirectory('.git');
             }
         }
@@ -66,5 +81,14 @@ class Init extends Command
         $fsManager->printPaths();
 
         $this->info('Init Complete');
+
+        return self::SUCCESS;
+    }
+
+    private function currentFolderIsEmpty(): bool
+    {
+        $entries = scandir('.');
+
+        return $entries !== false && array_diff($entries, ['.', '..']) === [];
     }
 }

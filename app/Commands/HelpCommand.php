@@ -22,12 +22,23 @@ class HelpCommand extends Command
     protected function configure(): void
     {
         $this->addArgument('command_name', InputArgument::OPTIONAL, 'The command name', 'help');
+
+        // `proton build --clean --help` passes options of the other command.
+        $this->ignoreValidationErrors();
     }
 
     #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $commandName = $input->getArgument('command_name');
+
+        // `proton build --help` runs this command in place of `build`, and the
+        // command_name argument is not set. The command to describe is then the
+        // first argument that was typed.
+        $invoked = $input->getFirstArgument();
+        if ($commandName === 'help' && is_string($invoked) && $invoked !== 'help') {
+            $commandName = $invoked;
+        }
 
         // If asking for help on a specific command, delegate to Symfony's helper
         $app = $this->getApplication();

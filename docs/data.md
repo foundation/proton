@@ -57,6 +57,18 @@ propB: lorem ipsum
 
 For all of the example above you can access the data just like you would traditionally with mustache templates: `{{ level1.level2A.propB }}`
 
+### Using More Than One Way Together
+
+You can mix these. For example, keep the settings of a blog in `blog.yml` and each post in the `blog` folder. Proton merges the files, so `blog.title` and `blog.post1.name` are both there.
+
+When two files set the same value, the more specific file wins:
+
+1. `data.yml` or `data.json` is read first.
+2. A file in the data folder, such as `level1.yml`, wins over the default data file.
+3. A file in a subfolder, such as `level1/level2A.yml`, wins over both.
+
+Only the values that both files set are replaced. A list is replaced as a whole, it is not joined with the other list.
+
 Twig provides many logic based functions like `for` loops that allow you iterate through data to create content dynamically.
 
 ## Page Variables

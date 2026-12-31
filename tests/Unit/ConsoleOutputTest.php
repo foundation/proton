@@ -56,3 +56,18 @@ test('ConsoleOutput non-verbose mode hides detail', function (): void {
     $output = new ConsoleOutput($command, verbose: false);
     $output->detail('should be hidden');
 });
+
+test('ConsoleOutput shows errors even in quiet mode', function (): void {
+    $command = Mockery::mock(LaravelZero\Framework\Commands\Command::class);
+    $command->shouldReceive('error')->once()->with('build failed');
+
+    $output = new ConsoleOutput($command, quiet: true);
+    $output->error('build failed');
+});
+
+test('NullOutput silently accepts errors', function (): void {
+    $output = new NullOutput();
+    $output->error('this should not error');
+
+    expect(true)->toBeTrue();
+});

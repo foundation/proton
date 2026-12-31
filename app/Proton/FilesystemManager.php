@@ -67,6 +67,26 @@ class FilesystemManager
         return true;
     }
 
+    /**
+     * Remove a folder inside dist when it has no files left. The dist folder
+     * itself is never removed.
+     */
+    public function removeEmptyDistFolder(string $path): bool
+    {
+        $path = trim($path, '/' . DIRECTORY_SEPARATOR);
+        if ($path === '' || $path === '.') {
+            return false;
+        }
+
+        $folder  = $this->paths->dist . DIRECTORY_SEPARATOR . $path;
+        $entries = is_dir($folder) ? scandir($folder) : false;
+        if ($entries === false || array_diff($entries, ['.', '..']) !== []) {
+            return false;
+        }
+
+        return rmdir($folder);
+    }
+
     public function pathChecker(): bool
     {
         if ($this->pathsExist()) {

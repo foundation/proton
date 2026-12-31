@@ -38,3 +38,33 @@ test('init with config flag reports existing config', function (): void {
          ->expectsOutputToContain('Config already exists')
          ->assertExitCode(0);
 });
+
+// `init --template` clones into the current folder and then removes the
+// template's .git folder. It must never remove a .git folder that was already there.
+test('init with template refuses a folder that is not empty and keeps its .git', function (): void {
+    mkdir($this->tempDir . '/.git');
+    file_put_contents($this->tempDir . '/.git/HEAD', 'ref: refs/heads/main');
+
+    $this->artisan('init', ['--template' => 'https://example.com/template.git'])
+         ->expectsOutputToContain('not empty')
+         ->assertExitCode(1);
+
+    expect(file_exists($this->tempDir . '/.git/HEAD'))->toBeTrue();
+});
+
+test('init with template stops when the clone fails', function (): void {
+    $empty = $this->tempDir . '/empty';
+    mkdir($empty);
+    chdir($empty);
+
+    // Nothing listens on this port, so the clone fails at once without a network.
+    // The buffer keeps git's own error text out of the test output.
+    ob_start();
+    $this->artisan('init', ['--template' => 'http://127.0.0.1:9/template.git'])
+         ->expectsOutputToContain('Could not clone')
+         ->assertExitCode(1)
+         ->run();
+    ob_end_clean();
+
+    expect(is_dir($empty . '/src'))->toBeFalse();
+});
