@@ -28,3 +28,9 @@ Use `-v` for verbose output (page counts and build timing) or `-q` for silent bu
 $ proton build -v
 $ proton build -q
 ```
+
+While you work, use the watch command instead. It builds your site, serves it at <http://localhost:8000>, and rebuilds when you change a file. See [Watch & Live Reload](/proton/watch/).
+
+```sh
+$ proton watch
+```

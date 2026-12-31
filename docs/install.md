@@ -40,4 +40,18 @@ You can also install Proton globally via [Composer](https://getcomposer.org):
 composer global require foundation/proton
 ```
 
-Make sure the Composer global bin directory is in your `PATH`. By default this is `~/.composer/vendor/bin`.
+Composer needs PHP 8.4 or later to install Proton.
+
+Make sure the Composer global bin directory is in your `PATH`. Its location depends on your system. To find it, run:
+
+```sh
+composer global config bin-dir --absolute
+```
+
+Common locations are `~/.composer/vendor/bin` on macOS and `~/.config/composer/vendor/bin` on Linux. To add the directory to your `PATH`:
+
+```sh
+export PATH="$(composer global config bin-dir --absolute):$PATH"
+```
+
+Run Proton with the `proton` command from that directory. Do not run the files inside `vendor/foundation/proton` directly.

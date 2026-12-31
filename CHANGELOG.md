@@ -2,6 +2,18 @@
 
 All notable changes to Proton are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- `proton watch` now picks up changes to layouts, partials, and macros. Previously only changes to pages showed up until you restarted watch. ([#23](https://github.com/foundation/proton/issues/23))
+- The `proton watch` dev server now works when Proton runs from the PHAR (Homebrew, Composer, and direct download installs). Previously every request returned a PHP fatal error because the server could not find its router script. ([#25](https://github.com/foundation/proton/issues/25))
+
+### Added
+- Documentation for the `watch` command and live reload. ([#16](https://github.com/foundation/proton/issues/16))
+
+### Changed
+- Installation docs now explain how to find the Composer global bin directory, which differs between macOS and Linux. ([#17](https://github.com/foundation/proton/issues/17))
+
 ## [0.12.2] - 2026-04-01
 
 ### Changed
