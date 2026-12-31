@@ -48,6 +48,7 @@ paths:
 | `sitemap` | bool | `true` | Generates a `sitemap.xml` in the dist directory after each build. |
 | `npmBuild` | string | `yarn build` | A shell command to run after pages are compiled. Typically used for CSS/JS bundling. Set to an empty string to disable. |
 | `port` | int | `8000` | The port the dev server listens on during `proton watch`. |
+| `externalServer` | bool | `false` | Turn this on when your own web server (Apache, nginx, WAMP, MAMP) serves the `dist` folder during `proton watch`. Watch then writes the live reload script into the pages. See [Use Your Own Web Server](watch.md#use-your-own-web-server). |
 
 ### Layouts
 

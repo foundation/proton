@@ -422,3 +422,55 @@ test('pretty output keeps a comment inside a pre block and a pre block inside a 
     expect($output)->toContain($pre);
     expect($output)->toContain($comment);
 });
+
+// --- live reload script in the built page (externalServer) ---
+
+function writtenPage(object $test, string $name, string $content, bool $liveReload, array $settings = []): string
+{
+    return (function () use ($name, $content, $liveReload, $settings): string {
+        if ($settings !== []) {
+            $this->createConfigFile($settings);
+        }
+        $this->createPage($name, $content, ['layout' => 'none']);
+
+        $config = new Config();
+        if ($liveReload) {
+            $config->writeLiveReloadIntoPages();
+        }
+        $page   = new Page($name, $config, new Data($config));
+        $writer = new PageWriter($page, createTwig($config, $page), $config);
+        $writer->savePage();
+
+        $files = glob($this->tempDir . '/dist/{*,*/*}', GLOB_BRACE) ?: [];
+        $files = array_values(array_filter($files, is_file(...)));
+
+        return (string)file_get_contents($files[0]);
+    })->call($test);
+}
+
+test('a page has no live reload script by default', function (): void {
+    $output = writtenPage($this, 'index.html', '<html><body><p>Hi</p></body></html>', false);
+
+    expect($output)->not->toContain('__reload');
+});
+
+test('a page gets the live reload script when watch asks for it', function (): void {
+    $output = writtenPage($this, 'index.html', '<html><body><p>Hi</p></body></html>', true);
+
+    expect($output)->toContain('<script ' . App\Proton\LiveReload::MARKER . '>');
+    expect($output)->toContain('localhost:8000');
+    expect($output)->toMatch('#</script>\s*</body>#');
+});
+
+test('a minified page gets the live reload script', function (): void {
+    $output = writtenPage($this, 'index.html', '<html><body><p>Hi</p></body></html>', true, ['minify' => true, 'pretty' => false]);
+
+    expect($output)->toContain(App\Proton\LiveReload::MARKER);
+    expect($output)->toContain('localhost:8000');
+});
+
+test('a page that is not HTML never gets the live reload script', function (): void {
+    $output = writtenPage($this, 'robots.txt', "User-agent: *\nAllow: /\n", true);
+
+    expect($output)->toBe("User-agent: *\nAllow: /\n");
+});

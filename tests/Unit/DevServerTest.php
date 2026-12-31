@@ -143,3 +143,70 @@ test('the server does not serve HTML files from outside its folder', function ()
         removeDocRoot($root);
     }
 });
+
+// --- live reload when another web server serves the pages (externalServer) ---
+
+test('a page on another server may read the reload endpoint', function (): void {
+    $root   = makeDocRoot();
+    $server = startServer($root . '/dist');
+
+    try {
+        $response = rawRequest($server->port, '/__reload');
+
+        expect($response)->toMatch('/^Access-Control-Allow-Origin: \*\r$/mi');
+        expect($response)->toContain('"ts"');
+    } finally {
+        $server->stop();
+        removeDocRoot($root);
+    }
+});
+
+test('the server does not add the script to a page that already has it', function (): void {
+    $root = makeDocRoot();
+    $page = App\Proton\LiveReload::addTo('<html><body><p>Home</p></body></html>', 'http://localhost:1/__reload');
+    file_put_contents($root . '/dist/index.html', $page);
+    $server = startServer($root . '/dist');
+
+    try {
+        $response = rawRequest($server->port, '/');
+
+        expect(substr_count($response, '__reload'))->toBe(1);
+        expect(substr_count($response, '<script'))->toBe(1);
+    } finally {
+        $server->stop();
+        removeDocRoot($root);
+    }
+});
+
+test('the server adds the script to a page that has no closing body tag', function (): void {
+    $root = makeDocRoot();
+    // What the minifier writes: no closing tags
+    file_put_contents($root . '/dist/index.html', '<html><head><title>T</title><body><p>Home');
+    mkdir($root . '/dist/about');
+    file_put_contents($root . '/dist/about/index.html', '<html><head><title>A</title><body><p>About');
+    $server = startServer($root . '/dist');
+
+    try {
+        expect(rawRequest($server->port, '/index.html'))->toContain('/__reload');
+        expect(rawRequest($server->port, '/about/'))->toContain('/__reload');
+    } finally {
+        $server->stop();
+        removeDocRoot($root);
+    }
+});
+
+test('the server serves a fragment of HTML as it is', function (): void {
+    $root = makeDocRoot();
+    file_put_contents($root . '/dist/items.html', '<li>One</li><li>Two</li>');
+    $server = startServer($root . '/dist');
+
+    try {
+        $response = rawRequest($server->port, '/items.html');
+
+        expect($response)->toContain('<li>One</li><li>Two</li>');
+        expect($response)->not->toContain('__reload');
+    } finally {
+        $server->stop();
+        removeDocRoot($root);
+    }
+});

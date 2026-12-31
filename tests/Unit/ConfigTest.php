@@ -158,3 +158,40 @@ test('no removed settings are reported for a current config file', function (): 
 test('no removed settings are reported when there is no config file', function (): void {
     expect((new Config())->removedSettings())->toBe([]);
 });
+
+// --- externalServer: live reload when another web server serves the dist folder ---
+
+test('externalServer is off by default', function (): void {
+    $config = new Config();
+
+    expect($config->settings->externalServer)->toBeFalse();
+    expect($config->liveReloadEndpoint)->toBeNull();
+});
+
+test('externalServer can be turned on', function (): void {
+    $this->createConfigFile(['externalServer' => true]);
+
+    expect(new Config()->settings->externalServer)->toBeTrue();
+});
+
+test('a new config file lists externalServer', function (): void {
+    new Config()->initConfigFile();
+
+    expect(file_get_contents('proton.yml'))->toContain("externalServer: false\n");
+});
+
+test('reading the setting alone does not write the script into pages', function (): void {
+    $this->createConfigFile(['externalServer' => true]);
+
+    // `proton build` never calls writeLiveReloadIntoPages(), so a build stays clean
+    expect(new Config()->liveReloadEndpoint)->toBeNull();
+});
+
+test('writeLiveReloadIntoPages points pages at the dev server port', function (): void {
+    $this->createConfigFile(['externalServer' => true, 'port' => 3000]);
+
+    $config = new Config();
+    $config->writeLiveReloadIntoPages();
+
+    expect($config->liveReloadEndpoint)->toBe('http://localhost:3000/__reload');
+});

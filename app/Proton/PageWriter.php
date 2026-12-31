@@ -25,6 +25,7 @@ class PageWriter
         $this->output = $this->render($this->page->data);
         $this->path   = $this->buildPagePath();
         $this->formatOutput();
+        $this->addLiveReload();
     }
 
     public function savePage(): void
@@ -56,6 +57,21 @@ class PageWriter
         } elseif ($this->config->settings->pretty) {
             $this->output = $this->indentHtml($this->output);
         }
+    }
+
+    /**
+     * Write the live reload script into an HTML page when `proton watch` asked
+     * for it (the `externalServer` setting). It goes in after the page is
+     * minified or indented, so that neither can change it.
+     */
+    protected function addLiveReload(): void
+    {
+        $endpoint = $this->config->liveReloadEndpoint;
+        if ($endpoint === null || !Page::isHtmlExtension(pathinfo($this->path, PATHINFO_EXTENSION))) {
+            return;
+        }
+
+        $this->output = LiveReload::addTo($this->output, $endpoint);
     }
 
     /**

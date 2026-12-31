@@ -252,3 +252,19 @@ test('batch writer with nested page directory', function (): void {
 
     expect(file_exists($this->tempDir . '/dist/team/alice/index.html'))->toBeTrue();
 });
+
+test('batch pages get the live reload script when watch asks for it', function (): void {
+    $this->createDataFile('data.yml', ['team' => ['alice' => ['name' => 'Alice'], 'bob' => ['name' => 'Bob']]]);
+    $this->createPage('member.html', '<html><body><h1>{{ batch.name }}</h1></body></html>', ['layout' => 'none', 'batch' => 'team']);
+
+    $config = new Config();
+    $config->writeLiveReloadIntoPages();
+    $page   = new Page('member.html', $config, new Data($config));
+    $writer = new PageBatchWriter($page, createBatchTwig($config, $page), $config);
+    $writer->processBatch();
+
+    foreach (['alice', 'bob'] as $member) {
+        $output = (string)file_get_contents($this->tempDir . "/dist/$member/index.html");
+        expect(substr_count($output, App\Proton\LiveReload::MARKER))->toBe(1);
+    }
+});

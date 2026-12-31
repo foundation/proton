@@ -53,9 +53,29 @@ Files and folders whose names start with a dot are ignored.
 
 The server adds a small script to every HTML page it serves. The script asks the server whether a rebuild has finished and reloads the page when one has.
 
-The script is added only by the dev server. It is never written to the files in `dist`, so your build output stays clean.
+The script is added only by the dev server. It is not written to the files in `dist`, so your build output stays clean. The one exception is the `externalServer` setting, described below.
 
-A page needs a closing `</body>` tag to get the script. Pages without one are served as they are and do not reload on their own.
+A file that is only a fragment of HTML, with no doctype, `<html>` tag or `<body>` tag, is served as it is and does not get the script.
+
+## Use Your Own Web Server
+
+You may already have a web server for local work: Apache, nginx, or a package such as WAMP or MAMP, perhaps with a virtual host like `http://mysite/`. You can keep it. Point it at the `dist` folder, and turn on `externalServer` so that live reload works there too:
+
+```yaml
+externalServer: true
+```
+
+Then:
+
+1. Make your web server serve the `dist` folder of the site. Either set the document root of the virtual host to that folder, or set `paths.dist` to the folder your web server already serves.
+2. Run `proton watch`.
+3. Open the site at the address of your own server, for example `http://mysite/`.
+
+Without this setting, only Proton's own server adds the live reload script, as it serves a page. With it, watch writes the script into the HTML pages in `dist`, so a page reloads whichever server it comes from.
+
+Keep `proton watch` running. The script in the page asks Proton's server, at `http://localhost:8000/__reload`, when the site was last built. Proton's server uses the `port` setting, so set `port` if another program has port 8000.
+
+**Run `proton build` before you publish the site.** While watch runs with this setting, the pages in `dist` contain the live reload script. `proton build` never writes it, whatever the setting.
 
 ## Settings
 
@@ -64,6 +84,7 @@ These `proton.yml` settings control watch. See [Configuration](/proton/configura
 | Setting | Default | What it does |
 |---|---|---|
 | `port` | `8000` | The port the server listens on. |
+| `externalServer` | `false` | Writes the live reload script into the pages, for when your own web server serves `dist`. |
 | `paths.watch` | `src` | The folder Proton watches for changes. |
 | `paths.dist` | `dist` | The folder the server serves. |
 | `npmBuild` | `yarn build` | The command run for changes outside the template, data, and asset folders. Set it to an empty string to turn it off. |
@@ -93,4 +114,4 @@ $ proton watch -q
 
 **A change does not trigger a rebuild.** Check that the file is inside the folder set in `paths.watch` and that its name does not start with a dot.
 
-**The page does not reload.** Check that the page has a closing `</body>` tag.
+**The page does not reload.** Check that the page is a whole HTML page, with a doctype, an `<html>` tag or a `<body>` tag. If your own web server serves the page, turn on `externalServer` and keep `proton watch` running.
