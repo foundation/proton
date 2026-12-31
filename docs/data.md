@@ -19,7 +19,7 @@ project: Proton - CLI Tool for compiling web pages
 version: 1.0.0
 ```
 
-You will be able to insert this data into your page content via standard mustache syntax: `{{ project }}` and `{{ version }}`
+You will be able to insert this data into your page content via standard mustache syntax, under `data`: `{{ data.project }}` and `{{ data.version }}`
 
 ## Data Hierarchy
 
@@ -55,11 +55,11 @@ propA: lorem ipsum
 propB: lorem ipsum
 ```
 
-For all of the example above you can access the data just like you would traditionally with mustache templates: `{{ level1.level2A.propB }}`
+For all of the example above you can access the data just like you would traditionally with mustache templates: `{{ data.level1.level2A.propB }}`
 
 ### Using More Than One Way Together
 
-You can mix these. For example, keep the settings of a blog in `blog.yml` and each post in the `blog` folder. Proton merges the files, so `blog.title` and `blog.post1.name` are both there.
+You can mix these. For example, keep the settings of a blog in `blog.yml` and each post in the `blog` folder. Proton merges the files, so `data.blog.title` and `data.blog.post1.name` are both there.
 
 When two files set the same value, the more specific file wins:
 
