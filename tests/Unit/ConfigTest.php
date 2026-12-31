@@ -120,3 +120,41 @@ test('port can be configured', function (): void {
 
     expect($config->settings->port)->toBe(3000);
 });
+
+// --- settings that were removed ---
+
+test('the devserver setting no longer exists', function (): void {
+    $config = new Config();
+
+    expect(property_exists($config->settings, 'devserver'))->toBeFalse();
+});
+
+test('a new config file does not contain the devserver setting', function (): void {
+    $config = new Config();
+    $config->initConfigFile();
+
+    $written = Symfony\Component\Yaml\Yaml::parseFile($this->tempDir . '/proton.yml');
+
+    expect($written)->not->toHaveKey('devserver');
+    expect($written)->toHaveKey('port');
+});
+
+test('a config file that still has a removed setting loads and reports it', function (): void {
+    $this->createConfigFile(['devserver' => 'browsersync', 'port' => 3000]);
+
+    $config = new Config();
+
+    expect($config->settings->port)->toBe(3000);
+    expect($config->removedSettings())->toHaveKey('devserver');
+    expect($config->removedSettings()['devserver'])->toContain('built-in server');
+});
+
+test('no removed settings are reported for a current config file', function (): void {
+    $this->createConfigFile(['port' => 3000]);
+
+    expect((new Config())->removedSettings())->toBe([]);
+});
+
+test('no removed settings are reported when there is no config file', function (): void {
+    expect((new Config())->removedSettings())->toBe([]);
+});

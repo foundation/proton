@@ -14,11 +14,35 @@ class Config
         '.proton.yml',
     ];
 
+    /**
+     * Settings that Proton no longer reads, with the reason. A config file
+     * that still has one keeps working; `proton watch` tells the user.
+     */
+    public const REMOVED_SETTINGS = [
+        'devserver' => 'Proton always uses its built-in server.',
+    ];
+
     public Settings $settings;
+
+    /** @var array<string, string> */
+    private array $removedSettings;
 
     public function __construct()
     {
-        $this->settings = self::getSettings();
+        $config = self::readConfigFile();
+
+        $this->settings        = Settings::fromArray($config);
+        $this->removedSettings = array_intersect_key(self::REMOVED_SETTINGS, $config);
+    }
+
+    /**
+     * The removed settings that the config file still contains.
+     *
+     * @return array<string, string> setting name => why it is no longer used
+     */
+    public function removedSettings(): array
+    {
+        return $this->removedSettings;
     }
 
     public function initConfigFile(): bool
@@ -48,6 +72,14 @@ class Config
 
     public static function getSettings(): Settings
     {
+        return Settings::fromArray(self::readConfigFile());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function readConfigFile(): array
+    {
         $config = [];
 
         foreach (self::CONFIGFILES as $configFile) {
@@ -64,7 +96,7 @@ class Config
             }
         }
 
-        return Settings::fromArray($config);
+        return $config;
     }
 
     /**
@@ -81,7 +113,6 @@ class Config
             'minify'     => $settings->minify,
             'sitemap'    => $settings->sitemap,
             'npmBuild'   => $settings->npmBuild,
-            'devserver'  => $settings->devserver,
             'port'       => $settings->port,
             'layouts'    => [
                 'default' => $settings->layouts->default,

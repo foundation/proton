@@ -37,6 +37,11 @@ class Watch extends Command
     {
         $output       = new ConsoleOutput($this, $this->getOutput()->isVerbose(), $this->getOutput()->isQuiet());
         $config       = app(Config::class);
+
+        foreach ($config->removedSettings() as $name => $reason) {
+            $this->warn("The `$name` setting is no longer used. $reason You can remove it from your config file.");
+        }
+
         $data         = app(Data::class);
         $fsManager    = app(FilesystemManager::class);
         $pageManager  = app(PageManager::class);

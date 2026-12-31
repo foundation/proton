@@ -26,6 +26,9 @@ All notable changes to Proton are documented in this file.
 - Proton now requires PHP 8.4.1 or later (was 8.4.0). Symfony 8.2 already needed 8.4.1, so this only makes the stated requirement match.
 - Updated dependencies: Laravel Zero 13, Symfony 8.2, `samdark/sitemap` 3.1, Pest 5, and PHPMD 3.
 
+### Removed
+- The `devserver` setting. It chose between BrowserSync and PHP's built-in server, and has done nothing since BrowserSync support was removed in 0.7.0. A config file that still has it keeps working, and `proton watch` tells you that you can remove it.
+
 ## [0.12.2] - 2026-04-01
 
 ### Changed
