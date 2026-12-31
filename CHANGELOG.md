@@ -2,7 +2,7 @@
 
 All notable changes to Proton are documented in this file.
 
-## [Unreleased]
+## [0.13.1] - 2026-12-31
 
 ### Added
 - `externalServer` setting for `proton watch`. Turn it on when your own web server (Apache, nginx, WAMP, MAMP) serves the `dist` folder. Watch then writes the live reload script into the pages, so they reload on that server too. `proton build` never writes the script. See [Use Your Own Web Server](docs/watch.md#use-your-own-web-server).
