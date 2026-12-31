@@ -10,6 +10,13 @@ class PageWriter
     /** @var array<int, string|null> Extensions that map to the configured defaultExt */
     public const TEMPLATE_EXTENSIONS = ['md', 'pug', 'twig', null];
 
+    /**
+     * What the indenter must not change. Matched in one pass, so that whichever
+     * starts first wins: a comment mark inside a script belongs to the script,
+     * and a script or <pre> inside a comment belongs to the comment.
+     */
+    private const KEEP_AS_WRITTEN = '/<!--.*?-->|<pre\b[^>]*>.*?<\/pre>|<script\b[^>]*>.*?<\/script>/si';
+
     protected string $output;
     protected string $path;
 
@@ -47,26 +54,39 @@ class PageWriter
             $parser       = \WyriHaximus\HtmlCompress\Factory::constructSmallest();
             $this->output = $parser->compress($this->output);
         } elseif ($this->config->settings->pretty) {
-            // Preserve <pre> block content before indenting (Dindent strips internal newlines)
-            $preBlocks = [];
-            $this->output = preg_replace_callback('/<pre\b[^>]*>.*?<\/pre>/si', function ($match) use (&$preBlocks): string {
-                $placeholder             = '<!--PRE_BLOCK_' . count($preBlocks) . '-->';
-                $preBlocks[$placeholder] = $match[0];
-
-                return $placeholder;
-            }, $this->output) ?? $this->output;
-
-            $indenter = new \Gajus\Dindent\Indenter();
-            // Set headers to inline style for nicer pretty output
-            $inline = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
-            foreach ($inline as $tag) {
-                $indenter->setElementType($tag, \Gajus\Dindent\Indenter::ELEMENT_TYPE_INLINE); // @phpstan-ignore argument.type (library PHPDoc incorrectly types the constant)
-            }
-            $this->output = $indenter->indent($this->output);
-
-            // Restore <pre> blocks
-            $this->output = str_replace(array_keys($preBlocks), array_values($preBlocks), $this->output);
+            $this->output = $this->indentHtml($this->output);
         }
+    }
+
+    /**
+     * Indent HTML. The indenter reads every `<` as the start of a tag and joins
+     * lines, so comments and <pre> blocks are taken out first and put back as
+     * they were written. Without that, a tag inside a comment is indented as a
+     * real tag, and a script tag inside a comment loses its attributes and code.
+     */
+    private function indentHtml(string $html): string
+    {
+        $kept = [];
+        $html = preg_replace_callback(self::KEEP_AS_WRITTEN, function (array $match) use (&$kept): string {
+            // The indenter keeps a script as written by itself
+            if (stripos($match[0], '<script') === 0) {
+                return $match[0];
+            }
+
+            $placeholder        = '<!--PROTON_KEEP_' . count($kept) . '-->';
+            $kept[$placeholder] = $match[0];
+
+            return $placeholder;
+        }, $html) ?? $html;
+
+        $indenter = new \Gajus\Dindent\Indenter();
+        // Set headers to inline style for nicer pretty output
+        $inline = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+        foreach ($inline as $tag) {
+            $indenter->setElementType($tag, \Gajus\Dindent\Indenter::ELEMENT_TYPE_INLINE); // @phpstan-ignore argument.type (library PHPDoc incorrectly types the constant)
+        }
+
+        return str_replace(array_keys($kept), array_values($kept), $indenter->indent($html));
     }
 
     /**
