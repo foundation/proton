@@ -61,12 +61,36 @@ class Data
         $directory->setFlags(\RecursiveDirectoryIterator::SKIP_DOTS);
         $iterator = new \RecursiveIteratorIterator($directory);
 
+        $files = [];
         foreach ($iterator as $file) {
             // Skip dot files and unsupported extensions
             if (!str_starts_with((string)$file->getFilename(), '.') && $this->isSupportedDataFile($file)) {
-                $this->mergeDataFile($file);
+                $files[] = $file;
             }
         }
+
+        // The filesystem lists files in no fixed order. Sort them so that the
+        // result is the same on every machine.
+        usort($files, $this->compareDataFiles(...));
+
+        foreach ($files as $file) {
+            $this->mergeDataFile($file);
+        }
+    }
+
+    /**
+     * Order data files from general to specific: the default data file, then
+     * files in the data folder, then files in subfolders. Files are merged in
+     * this order, so where two files set the same value the more specific
+     * file wins.
+     */
+    private function compareDataFiles(\SplFileInfo $a, \SplFileInfo $b): int
+    {
+        $pathA = $this->getDataPath($a);
+        $pathB = $this->getDataPath($b);
+
+        return [$pathA !== self::DEFAULTDATA, substr_count($pathA, DIRECTORY_SEPARATOR), $a->getPathname()]
+            <=> [$pathB !== self::DEFAULTDATA, substr_count($pathB, DIRECTORY_SEPARATOR), $b->getPathname()];
     }
 
     private function isSupportedDataFile(\SplFileInfo $file): bool
@@ -111,7 +135,7 @@ class Data
 
         // If default data file, add it to root of data
         if (self::DEFAULTDATA === $dataPath) {
-            $this->data = array_merge($this->data, $fileData);
+            $this->data = self::mergeData($this->data, $fileData);
 
             return;
         }
@@ -120,12 +144,44 @@ class Data
         $parts = explode(DIRECTORY_SEPARATOR, $dataPath);
 
         // Dynamically setup the same heirarchy in the data
-        $temp = &$this->data;
+        $node = &$this->data;
         foreach ($parts as $key) {
-            $temp = &$temp[$key];
+            // A more general file may hold plain text or a list here
+            if (!isset($node[$key]) || !is_array($node[$key])) {
+                $node[$key] = [];
+            }
+            $node = &$node[$key];
         }
-        $temp = $fileData;
-        unset($temp);
+        $node = self::mergeData($node, $fileData);
+        unset($node);
+    }
+
+    /**
+     * Merge the data of a more specific file into what is already loaded.
+     * Maps are merged key by key. Any other value, a list included, is replaced.
+     *
+     * @param array<mixed> $base
+     * @param array<mixed> $over
+     *
+     * @return array<mixed>
+     */
+    private static function mergeData(array $base, array $over): array
+    {
+        if ($over === []) {
+            return $base;
+        }
+
+        if ($base === [] || array_is_list($base) || array_is_list($over)) {
+            return $over;
+        }
+
+        foreach ($over as $key => $value) {
+            $base[$key] = is_array($value) && isset($base[$key]) && is_array($base[$key])
+                ? self::mergeData($base[$key], $value)
+                : $value;
+        }
+
+        return $base;
     }
 
     // Generate the path heirarchy for the data based on the heirarchy of the file path
