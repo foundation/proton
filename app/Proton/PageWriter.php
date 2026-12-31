@@ -16,9 +16,8 @@ class PageWriter
     public function __construct(protected Page $page, protected \Twig\Environment $twig, protected Config $config)
     {
         $this->output = $this->render($this->page->data);
+        $this->path   = $this->buildPagePath();
         $this->formatOutput();
-
-        $this->path = $this->buildPagePath();
     }
 
     public function savePage(): void
@@ -34,8 +33,16 @@ class PageWriter
         }
     }
 
+    /**
+     * Minify or indent the output. Only HTML is formatted: the HTML tools
+     * would damage a page such as robots.txt, an XML feed or a JSON file.
+     */
     protected function formatOutput(): void
     {
+        if (!Page::isHtmlExtension(pathinfo($this->path, PATHINFO_EXTENSION))) {
+            return;
+        }
+
         if ($this->config->settings->minify) {
             $parser       = \WyriHaximus\HtmlCompress\Factory::constructSmallest();
             $this->output = $parser->compress($this->output);
@@ -90,7 +97,7 @@ class PageWriter
         $filePath[] = $this->page->filename;
 
         // Auto Index
-        if ($this->config->settings->autoindex && !$this->pageIsIndex()) {
+        if (Page::usesIndexFolder($this->page->filename, $this->page->ext, $this->config)) {
             $filePath[] = 'index';
         }
 
@@ -100,18 +107,8 @@ class PageWriter
         return implode(DIRECTORY_SEPARATOR, $filePath) . ".$ext";
     }
 
-    protected function pageIsIndex(): bool
-    {
-        return $this->page->filename === 'index';
-    }
-
     protected function findExtension(): string
     {
-        $ext = $this->page->ext;
-        if (in_array($ext, self::TEMPLATE_EXTENSIONS, true)) {
-            return $this->config->settings->defaultExt;
-        }
-
-        return $ext ?? $this->config->settings->defaultExt;
+        return Page::outputExtension($this->page->ext, $this->config);
     }
 }

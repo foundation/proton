@@ -13,6 +13,9 @@ class Page
     public const BATCHKEY  = 'batch';
     public const OUTPUTKEY = 'output';
 
+    /** Output extensions that are web pages. Only these get autoindex folders and HTML formatting. */
+    public const HTML_EXTENSIONS = ['html', 'htm', 'php'];
+
     /** @var array<string, mixed> */
     public array $data;
     public string $content;
@@ -94,6 +97,35 @@ class Page
     }
 
     /**
+     * The extension a page is written with. Template extensions (md, pug, twig)
+     * and pages without an extension become the configured default.
+     */
+    public static function outputExtension(?string $ext, Config $config): string
+    {
+        if (in_array($ext, PageWriter::TEMPLATE_EXTENSIONS, true)) {
+            return $config->settings->defaultExt;
+        }
+
+        return $ext ?? $config->settings->defaultExt;
+    }
+
+    public static function isHtmlExtension(string $ext): bool
+    {
+        return in_array(strtolower($ext), self::HTML_EXTENSIONS, true);
+    }
+
+    /**
+     * Whether a page is written to its own folder as an index file, for a clean
+     * URL. A page such as robots.txt or feed.xml keeps its file name.
+     */
+    public static function usesIndexFolder(string $filename, ?string $ext, Config $config): bool
+    {
+        return $config->settings->autoindex
+            && $filename !== 'index'
+            && self::isHtmlExtension(self::outputExtension($ext, $config));
+    }
+
+    /**
      * @param array<string, mixed> $pageData
      */
     public static function buildUrl(
@@ -113,32 +145,24 @@ class Page
             $parts[] = $dirname;
         }
 
-        $isIndex   = $filename === 'index';
-        $autoindex = $config->settings->autoindex;
+        $outputExt = self::outputExtension($ext, $config);
 
-        if ($autoindex && !$isIndex) {
+        if (self::usesIndexFolder($filename, $ext, $config)) {
             // autoindex: /dir/page/ (clean URL)
             $parts[] = $filename;
 
             return '/' . implode('/', $parts) . '/';
         }
 
-        // Non-autoindex or index pages
-        $parts[] = $filename;
-
-        // Resolve extension
-        $outputExt = in_array($ext, PageWriter::TEMPLATE_EXTENSIONS, true)
-            ? $config->settings->defaultExt
-            : ($ext ?? $config->settings->defaultExt);
-
-        $path = '/' . implode('/', $parts) . '.' . $outputExt;
-
-        // For index files, provide clean URL: /dir/ instead of /dir/index.html
-        if ($isIndex) {
-            $path = '/' . ($dirname ? $dirname . '/' : '');
+        // For index pages, provide clean URL: /dir/ instead of /dir/index.html
+        if ($filename === 'index' && self::isHtmlExtension($outputExt)) {
+            return '/' . ($dirname ? $dirname . '/' : '');
         }
 
-        return $path;
+        // Non-autoindex pages and pages that are not HTML
+        $parts[] = $filename;
+
+        return '/' . implode('/', $parts) . '.' . $outputExt;
     }
 
     /**
@@ -161,15 +185,11 @@ class Page
         }
         $parts[] = $filename;
 
-        if ($config->settings->autoindex && $filename !== 'index') {
+        if (self::usesIndexFolder($filename, $ext, $config)) {
             $parts[] = 'index';
         }
 
-        $outputExt = in_array($ext, PageWriter::TEMPLATE_EXTENSIONS, true)
-            ? $config->settings->defaultExt
-            : ($ext ?? $config->settings->defaultExt);
-
-        return implode('/', $parts) . '.' . $outputExt;
+        return implode('/', $parts) . '.' . self::outputExtension($ext, $config);
     }
 
     /**

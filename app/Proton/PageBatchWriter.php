@@ -53,9 +53,8 @@ class PageBatchWriter extends PageWriter
             $data['page'] = array_merge($computed, $frontmatter);
 
             $this->output = $this->render($data);
+            $this->path   = $this->buildPagePath();
             $this->formatOutput();
-
-            $this->path = $this->buildPagePath();
             $this->savePage();
         }
     }
@@ -74,7 +73,7 @@ class PageBatchWriter extends PageWriter
         $filePath[] = $this->batchkey;
 
         // Auto Index (skip if batch key is already "index")
-        if ($this->config->settings->autoindex && $this->batchkey !== 'index') {
+        if (Page::usesIndexFolder($this->batchkey, $this->page->ext, $this->config)) {
             $filePath[] = 'index';
         }
 
