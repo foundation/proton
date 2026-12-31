@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      # composer.lock is not committed, so this installs the newest versions
+      # that composer.json allows: the same ones a release build would get.
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - run: composer test
+
+      - name: PHP_CodeSniffer
+        run: composer sniffer:check
+
+  phar:
+    name: Build the PHAR and smoke test it
+    # bin/build.sh uses the BSD form of `sed -i`, so it runs on macOS only.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: box
+          coverage: none
+
+      # The same script that builds a release. It installs the production
+      # dependencies itself, then restores the development ones.
+      - run: bin/build.sh v0.0.0-ci
+
+      # Runs the PHAR the way a user does: commands, help, init, build, and
+      # watch with the dev server. The bugs that shipped in 0.12.2 (a dev
+      # server that failed in the PHAR, a missing self-update command) are
+      # found only by running the built file.
+      - run: bin/smoke.sh builds/proton

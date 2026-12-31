@@ -20,6 +20,7 @@ User-facing docs live in `docs/` and are hosted at https://foundationcss.com/pro
 - **Run tests:** `composer test`
 - **Run a single test:** `composer test:filter SomeTest`
 - **Build PHAR:** `bin/build.sh [version]` (uses Box to compile, falls back to latest git tag)
+- **Smoke test a PHAR:** `bin/smoke.sh [path]` (runs version, help, init, build and watch against a built PHAR; defaults to `builds/proton`)
 - **Run locally:** `php proton <command>`
 - **Run all checks:** `composer quality`
 - **Auto-fix all:** `composer clean`
