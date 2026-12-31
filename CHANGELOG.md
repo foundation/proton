@@ -9,12 +9,19 @@ All notable changes to Proton are documented in this file.
 - The `proton watch` dev server now works when Proton runs from the PHAR (Homebrew, Composer, and direct download installs). Previously every request returned a PHP fatal error because the server could not find its router script. ([#25](https://github.com/foundation/proton/issues/25))
 - `proton <command> --help` now shows the help for that command. In 0.12.2 it crashed.
 - `proton self-update` now exists in release builds. The PHAR was built in development mode, which left the command out and exposed Laravel Zero's development commands.
+- The `proton watch` dev server no longer stops answering after a few minutes. Nothing read the server's request log, so it filled up after about 690 requests and every later request hung.
+- A build error during `proton watch`, such as a typo in a template, no longer ends the watch session. The error is printed and Proton keeps watching, so you can fix the file and save again.
+- Deleting a page during `proton watch` now removes its output from `dist`. Previously the built page stayed until the next full build. Deleted assets are also removed correctly when `paths.assets` is not the default.
+- Pages that are not HTML, such as `robots.txt`, `feed.xml`, or a JSON file, are now written exactly as rendered. Previously they went through the HTML indenter or minifier, which collapsed their lines.
+- `proton init --template` no longer deletes a `.git` folder that was already there. It now refuses to run in a folder that is not empty, and stops with an error if the clone fails.
+- The `proton watch` dev server no longer serves `.html` files from outside the `dist` folder for a URL that contains `..`.
 
 ### Added
 - Documentation for the `watch` command and live reload. ([#16](https://github.com/foundation/proton/issues/16))
 
 ### Changed
 - Installation docs now explain how to find the Composer global bin directory, which differs between macOS and Linux. ([#17](https://github.com/foundation/proton/issues/17))
+- `autoindex` now applies only to HTML and PHP pages. A page such as `robots.txt` is written to `dist/robots.txt` and has the URL `/robots.txt`. Previously it was written to `dist/robots/index.txt`. If your site links to one of the old paths, update the link.
 - Updated dependencies: Laravel Zero 13, Symfony 8.2, `samdark/sitemap` 3.1, Pest 5, and PHPMD 3.
 
 ## [0.12.2] - 2026-04-01
