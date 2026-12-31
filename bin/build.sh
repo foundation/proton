@@ -21,6 +21,11 @@ echo "==> Building Proton $VERSION"
 echo "==> Setting version to $VERSION..."
 sed -i '' "s/'version' => app('git.version')/'version' => '${VERSION}'/" config/app.php
 
+# Build in production mode. Laravel Zero registers `self-update` and hides its
+# development commands (app:build, make:command, test, ...) only in production.
+echo "==> Setting environment to production..."
+sed -i '' "s/'env' => 'development'/'env' => 'production'/" config/app.php
+
 # Install production dependencies
 echo "==> Installing production dependencies..."
 composer install --no-dev --quiet
