@@ -2,7 +2,7 @@
 
 All notable changes to Proton are documented in this file.
 
-## [Unreleased]
+## [0.13.0] - 2026-12-31
 
 ### Fixed
 - `proton watch` now picks up changes to layouts, partials, and macros. Previously only changes to pages showed up until you restarted watch. ([#23](https://github.com/foundation/proton/issues/23))
