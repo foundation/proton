@@ -8,10 +8,17 @@ namespace App\Proton;
 class Page
 {
     public const NOLAYOUT  = 'none';
-    public const ENDBLOCK  = 'endblock';
     public const LAYOUTKEY = 'layout';
     public const BATCHKEY  = 'batch';
     public const OUTPUTKEY = 'output';
+
+    /**
+     * A page's own block tags, in every form Twig accepts: `{% block name %}`,
+     * `{%- block name -%}`, `{%block name%}`, `{% endblock %}`, `{% endblock name %}`.
+     * The short form `{% block title 'text' %}` has no content to wrap and is not matched.
+     */
+    private const BLOCK_OPEN  = '/\{%[-~]?\s*block\s+(\w+)\s*[-~]?%\}/';
+    private const BLOCK_CLOSE = '/\{%[-~]?\s*endblock(?:\s+\w+)?\s*[-~]?%\}/';
 
     /** Output extensions that are web pages. Only these get autoindex folders and HTML formatting. */
     public const HTML_EXTENSIONS = ['html', 'htm', 'php'];
@@ -273,8 +280,9 @@ class Page
 
     private function addContentBlockWrapper(): void
     {
-        // Assign default content block if none defined in page template
-        if (!str_contains($this->content, self::ENDBLOCK)) {
+        // Assign default content block if none defined in page template. Look for
+        // a real block tag: the word "endblock" in the text of a page is not one.
+        if (preg_match(self::BLOCK_OPEN, $this->content) !== 1) {
             $this->content = '{% block content %}' . $this->content . '{% endblock %}';
         }
     }
@@ -304,17 +312,17 @@ class Page
                     $extends       = $m[1];
                     $this->content = substr($this->content, strlen($m[0]));
                 }
-                $this->content = preg_replace('/\{\%\s+block\s+\S+\s+\%\}/', '', $this->content) ?? $this->content;
-                $this->content = preg_replace('/\{\%\s+endblock\s+\%\}/', '', $this->content) ?? $this->content;
+                $this->content = preg_replace(self::BLOCK_OPEN, '', $this->content) ?? $this->content;
+                $this->content = preg_replace(self::BLOCK_CLOSE, '', $this->content) ?? $this->content;
                 $this->content = $extends
                     . '{% block content %}{% apply markdown_to_html %}{% verbatim %}'
                     . $this->content
                     . '{% endverbatim %}{% endapply %}{% endblock %}';
             } else {
-                // Start markdown filter after all start blocks
-                $this->content = preg_replace('/\{\%\s+block\s+(\S+)\s+\%\}/', '{% block ${1} %}{% apply markdown_to_html %}', $this->content) ?? $this->content;
+                // Start markdown filter after all start blocks. $0 keeps each tag as written.
+                $this->content = preg_replace(self::BLOCK_OPEN, '$0{% apply markdown_to_html %}', $this->content) ?? $this->content;
                 // End markdown filter before all endblocks
-                $this->content = preg_replace('/\{\%\s+endblock\s+\%\}/', '{% endapply %}{% endblock %}', $this->content) ?? $this->content;
+                $this->content = preg_replace(self::BLOCK_CLOSE, '{% endapply %}$0', $this->content) ?? $this->content;
             }
         }
     }
@@ -323,8 +331,8 @@ class Page
     {
         // For non-markdown files, wrap block content in verbatim when raw: true
         if ('md' !== $this->ext && $this->getPageData('raw') === true) {
-            $this->content = preg_replace('/\{\%\s+block\s+(\S+)\s+\%\}/', '{% block ${1} %}{% verbatim %}', $this->content) ?? $this->content;
-            $this->content = preg_replace('/\{\%\s+endblock\s+\%\}/', '{% endverbatim %}{% endblock %}', $this->content) ?? $this->content;
+            $this->content = preg_replace(self::BLOCK_OPEN, '$0{% verbatim %}', $this->content) ?? $this->content;
+            $this->content = preg_replace(self::BLOCK_CLOSE, '{% endverbatim %}$0', $this->content) ?? $this->content;
         }
     }
 }
