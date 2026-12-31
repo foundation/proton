@@ -40,7 +40,7 @@ You can also install Proton globally via [Composer](https://getcomposer.org):
 composer global require foundation/proton
 ```
 
-Composer needs PHP 8.4 or later to install Proton.
+Composer needs PHP 8.4.1 or later to install Proton.
 
 Make sure the Composer global bin directory is in your `PATH`. Its location depends on your system. To find it, run:
 

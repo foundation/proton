@@ -16,7 +16,7 @@
         }
     ],
     "require": {
-        "php": ">=8.4",
+        "php": ">=8.4.1",
         "gajus/dindent": "^2.0",
         "laravel-zero/framework": "^13.1",
         "laravel-zero/phar-updater": "^1.4",
