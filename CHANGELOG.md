@@ -15,6 +15,9 @@ All notable changes to Proton are documented in this file.
 - Pages that are not HTML, such as `robots.txt`, `feed.xml`, or a JSON file, are now written exactly as rendered. Previously they went through the HTML indenter or minifier, which collapsed their lines.
 - `proton init --template` no longer deletes a `.git` folder that was already there. It now refuses to run in a folder that is not empty, and stops with an error if the clone fails.
 - The `proton watch` dev server no longer serves `.html` files from outside the `dist` folder for a URL that contains `..`.
+- Block tags in a page now work in every form Twig accepts. A Markdown page that closed a block with a name (`{% endblock content %}`) failed to build, and one that used whitespace control (`{%- block content -%}`) or no spaces (`{%block content%}`) was not converted to HTML.
+- A page that has the word "endblock" in its text no longer fails to build. Proton took the word for a block tag and did not add the default content block.
+- Data files that describe the same part of the data are now merged, and the result is the same on every machine. Previously `blog.yml` and a `blog` folder could overwrite each other, depending on the order the filesystem listed them. Where two files set the same value, the more specific file wins: a file in a subfolder over a named file, and a named file over `data.yml`.
 
 ### Added
 - Documentation for the `watch` command and live reload. ([#16](https://github.com/foundation/proton/issues/16))
