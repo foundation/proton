@@ -391,3 +391,70 @@ test('draft pages are excluded from proton.pages in production', function (): vo
 
     putenv($originalEnv !== false ? "PROTON_ENV=$originalEnv" : 'PROTON_ENV');
 });
+
+// Regression tests for #23: `proton watch` recompiles in one long-running process.
+// Twig names a compiled template class after its file path, so a class that is
+// already loaded must not be reused once the source file has changed.
+test('recompiling picks up a changed partial in the same process', function (): void {
+    $this->createPartial('header.html', '<header>Old Header</header>');
+    $this->createPage('index.html', '{% include "header.html" %}', ['layout' => 'none']);
+
+    $config      = new Config();
+    $data        = new Data($config);
+    $fsManager   = new FilesystemManager($config);
+    $pageManager = new PageManager($config, $data, $fsManager);
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('Old Header');
+
+    $this->createPartial('header.html', '<header>New Header</header>');
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('New Header');
+});
+
+test('recompiling picks up a changed macro in the same process', function (): void {
+    file_put_contents(
+        $this->tempDir . '/src/macros/ui.html',
+        '{% macro badge(text) %}<span>old {{ text }}</span>{% endmacro %}'
+    );
+    $this->createPage(
+        'index.html',
+        '{% import "ui.html" as ui %}{{ ui.badge("hi") }}',
+        ['layout' => 'none']
+    );
+
+    $config      = new Config();
+    $data        = new Data($config);
+    $fsManager   = new FilesystemManager($config);
+    $pageManager = new PageManager($config, $data, $fsManager);
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('old hi');
+
+    file_put_contents(
+        $this->tempDir . '/src/macros/ui.html',
+        '{% macro badge(text) %}<span>new {{ text }}</span>{% endmacro %}'
+    );
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('new hi');
+});
+
+test('recompiling picks up a changed layout in the same process', function (): void {
+    $this->createLayout('default.html', '<html><body>old {% block content %}{% endblock %}</body></html>');
+    $this->createPage('index.html', '<h1>Home</h1>');
+
+    $config      = new Config();
+    $data        = new Data($config);
+    $fsManager   = new FilesystemManager($config);
+    $pageManager = new PageManager($config, $data, $fsManager);
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('old');
+
+    $this->createLayout('default.html', '<html><body>new {% block content %}{% endblock %}</body></html>');
+    $pageManager->compilePages();
+
+    expect(file_get_contents($this->tempDir . '/dist/index.html'))->toContain('new');
+});

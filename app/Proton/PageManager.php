@@ -5,13 +5,12 @@ namespace App\Proton;
 use App\Proton\Settings\Paths;
 use Twig\Extra\Markdown\MarkdownExtension;
 use Twig\Extra\Markdown\MarkdownRuntime;
-use Twig\Loader\FilesystemLoader;
 use Twig\RuntimeLoader\RuntimeLoaderInterface;
 
 class PageManager
 {
     public const CACHEDIR = '.proton-cache';
-    protected FilesystemLoader $templateLoader;
+    protected TemplateLoader $templateLoader;
     protected Paths $paths;
     public function __construct(
         protected Config $config,
@@ -114,13 +113,13 @@ class PageManager
         return $twig;
     }
 
-    private function initTemplateLoader(): FilesystemLoader
+    private function initTemplateLoader(): TemplateLoader
     {
         $paths = array_filter(
             [$this->paths->partials, $this->paths->macros],
             'is_dir',
         );
-        $loader = new FilesystemLoader($paths);
+        $loader = new TemplateLoader($paths);
         $loader->addPath($this->paths->pages, 'pages');
         $loader->addPath($this->paths->layouts, 'layouts');
 
