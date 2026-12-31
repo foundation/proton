@@ -5,8 +5,18 @@
     "directories": [
         "app",
         "bootstrap",
-        "config",
-        "vendor"
+        "config"
+    ],
+    "finder": [
+        {
+            "in": "vendor",
+            "exclude": [
+                "laravel-zero/framework/bin",
+                "jolicode/jolinotif/bin",
+                "tubalmartin/cssmin/tests",
+                "tubalmartin/cssmin/gui"
+            ]
+        }
     ],
     "files": [
         "composer.json"
