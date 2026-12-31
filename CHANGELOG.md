@@ -7,12 +7,15 @@ All notable changes to Proton are documented in this file.
 ### Fixed
 - `proton watch` now picks up changes to layouts, partials, and macros. Previously only changes to pages showed up until you restarted watch. ([#23](https://github.com/foundation/proton/issues/23))
 - The `proton watch` dev server now works when Proton runs from the PHAR (Homebrew, Composer, and direct download installs). Previously every request returned a PHP fatal error because the server could not find its router script. ([#25](https://github.com/foundation/proton/issues/25))
+- `proton <command> --help` now shows the help for that command. In 0.12.2 it crashed.
+- `proton self-update` now exists in release builds. The PHAR was built in development mode, which left the command out and exposed Laravel Zero's development commands.
 
 ### Added
 - Documentation for the `watch` command and live reload. ([#16](https://github.com/foundation/proton/issues/16))
 
 ### Changed
 - Installation docs now explain how to find the Composer global bin directory, which differs between macOS and Linux. ([#17](https://github.com/foundation/proton/issues/17))
+- Updated dependencies: Laravel Zero 13, Symfony 8.2, `samdark/sitemap` 3.1, Pest 5, and PHPMD 3.
 
 ## [0.12.2] - 2026-04-01
 
