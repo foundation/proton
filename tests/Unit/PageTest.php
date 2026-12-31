@@ -248,7 +248,7 @@ test('raw markdown wraps content in verbatim and markdown filter', function (): 
     expect($page->content)->toContain('{{ name }}');
 });
 
-test('raw markdown strips user-defined block tags from content', function (): void {
+test('raw markdown keeps block tags as text inside one content block', function (): void {
     $content = "{% block title %}My Title{% endblock %}\n\n{% block content %}\n# Hello {{ var }}\n{% endblock %}";
     $this->createPage('doc.md', $content, ['raw' => true]);
 
@@ -256,10 +256,10 @@ test('raw markdown strips user-defined block tags from content', function (): vo
     $data   = new Data($config);
     $page   = new Page('doc.md', $config, $data);
 
-    // Should only have one block content wrapper (the auto-generated one)
-    expect(substr_count($page->content, '{% block content %}'))->toBe(1);
-    // The literal {{ var }} should be preserved
-    expect($page->content)->toContain('{{ var }}');
+    // The whole page, block tags included, is literal text in the generated content block
+    expect($page->content)->toStartWith('{% extends "@layouts/default.html" %}{% block content %}{% apply markdown_to_html %}{% verbatim %}');
+    expect($page->content)->toEndWith('{% endverbatim %}{% endapply %}{% endblock %}');
+    expect($page->content)->toContain('{% verbatim %}' . $content . '{% endverbatim %}');
 });
 
 test('raw markdown preserves twig-like syntax in code examples', function (): void {

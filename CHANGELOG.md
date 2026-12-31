@@ -24,6 +24,7 @@ All notable changes to Proton are documented in this file.
 
 ### Changed
 - Installation docs now explain how to find the Composer global bin directory, which differs between macOS and Linux. ([#17](https://github.com/foundation/proton/issues/17))
+- A Markdown page with `raw: true` now keeps `{% block %}` and `{% endblock %}` tags as text, like all other template syntax on the page. Previously they were removed, so a code example lost them. If a raw Markdown page used block tags to fill other blocks of its layout, those tags now show as text.
 - `autoindex` now applies only to HTML and PHP pages. A page such as `robots.txt` is written to `dist/robots.txt` and has the URL `/robots.txt`. Previously it was written to `dist/robots/index.txt`. If your site links to one of the old paths, update the link.
 - The PHAR is about half the size: 4.4 MB, was 9.1 MB. It no longer carries a copy of the Box build tool, desktop notification programs, and the test files of a CSS library, none of which Proton runs.
 - Proton now requires PHP 8.4.1 or later (was 8.4.0). Symfony 8.2 already needed 8.4.1, so this only makes the stated requirement match.

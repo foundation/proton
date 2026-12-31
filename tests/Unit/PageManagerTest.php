@@ -515,6 +515,25 @@ test('an html page that mentions the word endblock still gets its content block'
     expect($output)->toMatch('#<main>\s*<p>Use the endblock tag#');
 });
 
+test('a raw markdown page keeps block tags that are part of its text', function (): void {
+    $output = compileOnePage($this, 'index.md', "# Blocks\n\n`{% block content %}Hello{% endblock %}`", ['raw' => true]);
+
+    expect($output)->toMatch('#<main>\s*<h1[^>]*>Blocks</h1>#');
+    expect($output)->toContain('<code>{% block content %}Hello{% endblock %}</code>');
+});
+
+test('a raw markdown page keeps block tags in a fenced code example', function (): void {
+    $output = compileOnePage($this, 'index.md', "Example:\n\n```\n{% block title %}My title{% endblock title %}\n```\n", ['raw' => true]);
+
+    expect($output)->toContain('{% block title %}My title{% endblock title %}');
+});
+
+test('a raw markdown page without a layout keeps block tags too', function (): void {
+    $output = compileOnePage($this, 'index.md', '`{% block content %}Hello{% endblock %}`', ['raw' => true, 'layout' => 'none']);
+
+    expect($output)->toContain('<code>{% block content %}Hello{% endblock %}</code>');
+});
+
 test('a raw html page can close its block with a named endblock', function (): void {
     $output = compileOnePage($this, 'index.html', '{% block content %}<p>{{ literal }}</p>{% endblock content %}', ['raw' => true]);
 

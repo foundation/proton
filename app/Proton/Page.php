@@ -280,11 +280,21 @@ class Page
 
     private function addContentBlockWrapper(): void
     {
+        // All of a raw markdown page is text. formatMarkdown() gives it its block.
+        if ($this->isRawMarkdown()) {
+            return;
+        }
+
         // Assign default content block if none defined in page template. Look for
         // a real block tag: the word "endblock" in the text of a page is not one.
         if (preg_match(self::BLOCK_OPEN, $this->content) !== 1) {
             $this->content = '{% block content %}' . $this->content . '{% endblock %}';
         }
+    }
+
+    private function isRawMarkdown(): bool
+    {
+        return 'md' === $this->ext && $this->getPageData('raw') === true;
     }
 
     private function findLayoutRule(): ?string
@@ -301,19 +311,16 @@ class Page
     private function formatMarkdown(): void
     {
         if ('md' === $this->ext) {
-            $raw = $this->getPageData('raw') === true;
-
-            if ($raw) {
-                // In raw mode, the entire content is treated as literal markdown.
-                // Extract the {% extends %} tag (added by applyLayout) before wrapping,
-                // then strip block tags and wrap content in verbatim + markdown.
+            if ($this->isRawMarkdown()) {
+                // In raw mode, the entire content is treated as literal markdown,
+                // block tags included: a page may show them as an example.
+                // Extract the {% extends %} tag (added by applyLayout) before
+                // wrapping the content in verbatim + markdown.
                 $extends = '';
                 if (preg_match('/^(\{\%\s+extends\s+[^%]+\%\})/', $this->content, $m)) {
                     $extends       = $m[1];
                     $this->content = substr($this->content, strlen($m[0]));
                 }
-                $this->content = preg_replace(self::BLOCK_OPEN, '', $this->content) ?? $this->content;
-                $this->content = preg_replace(self::BLOCK_CLOSE, '', $this->content) ?? $this->content;
                 $this->content = $extends
                     . '{% block content %}{% apply markdown_to_html %}{% verbatim %}'
                     . $this->content
