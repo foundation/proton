@@ -3,6 +3,44 @@
 // Router script for PHP built-in server with live reload support.
 // Used by DevServer — not meant to be run directly.
 
+/**
+ * Add the live reload script to a page. The script is the one that
+ * App\Proton\LiveReload writes into built pages for the `externalServer`
+ * setting, with this server's own address: keep the two in step.
+ */
+function proton_add_reload_script(string $html): string
+{
+    // `proton watch` already wrote the script into the page (externalServer)
+    if (str_contains($html, 'data-proton-reload')) {
+        return $html;
+    }
+
+    $script = <<<'SCRIPT'
+<script data-proton-reload>
+(function(){
+  var lastTs = null;
+  setInterval(function(){
+    fetch('/__reload').then(function(r){return r.json()}).then(function(d){
+      if(lastTs === null){lastTs = d.ts; return;}
+      if(d.ts !== lastTs){location.reload();}
+    }).catch(function(){});
+  }, 500);
+})();
+</script>
+SCRIPT;
+
+    // A minified page has no closing body tag: the script then goes at the end.
+    // A fragment of HTML, with no doctype, html tag or body tag, is left as it is.
+    $at = strripos($html, '</body>');
+    if ($at === false) {
+        $wholePage = preg_match('/<!doctype\b|<html\b|<body\b/i', $html) === 1;
+
+        return $wholePage ? $html . "\n" . $script : $html;
+    }
+
+    return substr($html, 0, $at) . $script . "\n" . substr($html, $at);
+}
+
 $reloadFile = getenv('PROTON_RELOAD_FILE');
 $uri        = $_SERVER['REQUEST_URI'];
 
@@ -10,6 +48,9 @@ $uri        = $_SERVER['REQUEST_URI'];
 if ($uri === '/__reload') {
     header('Content-Type: application/json');
     header('Cache-Control: no-cache');
+    // A page that another web server serves may ask too (the `externalServer`
+    // setting). The answer is only the time of the last build.
+    header('Access-Control-Allow-Origin: *');
     $timestamp = '0';
     if ($reloadFile && file_exists($reloadFile)) {
         $contents  = file_get_contents($reloadFile);
@@ -43,20 +84,7 @@ if (is_file($file)) {
         if ($html === false) {
             return false;
         }
-        $script = <<<'SCRIPT'
-<script>
-(function(){
-  var lastTs = null;
-  setInterval(function(){
-    fetch('/__reload').then(function(r){return r.json()}).then(function(d){
-      if(lastTs === null){lastTs = d.ts; return;}
-      if(d.ts !== lastTs){location.reload();}
-    }).catch(function(){});
-  }, 500);
-})();
-</script>
-SCRIPT;
-        $html = str_replace('</body>', $script . "\n</body>", $html);
+        $html = proton_add_reload_script($html);
         header('Content-Type: text/html; charset=UTF-8');
         echo $html;
 
@@ -75,20 +103,7 @@ if (is_dir($file)) {
         if ($html === false) {
             return false;
         }
-        $script = <<<'SCRIPT'
-<script>
-(function(){
-  var lastTs = null;
-  setInterval(function(){
-    fetch('/__reload').then(function(r){return r.json()}).then(function(d){
-      if(lastTs === null){lastTs = d.ts; return;}
-      if(d.ts !== lastTs){location.reload();}
-    }).catch(function(){});
-  }, 500);
-})();
-</script>
-SCRIPT;
-        $html = str_replace('</body>', $script . "\n</body>", $html);
+        $html = proton_add_reload_script($html);
         header('Content-Type: text/html; charset=UTF-8');
         echo $html;
 

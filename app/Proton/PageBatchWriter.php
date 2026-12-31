@@ -55,6 +55,7 @@ class PageBatchWriter extends PageWriter
             $this->output = $this->render($data);
             $this->path   = $this->buildPagePath();
             $this->formatOutput();
+            $this->addLiveReload();
             $this->savePage();
         }
     }

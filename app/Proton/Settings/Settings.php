@@ -14,6 +14,7 @@ final class Settings
         public bool $sitemap = true,
         public string $npmBuild = 'yarn build',
         public int $port = 8000,
+        public bool $externalServer = false,
         public Layouts $layouts = new Layouts(),
         public Paths $paths = new Paths(),
     ) {
@@ -34,6 +35,7 @@ final class Settings
             sitemap: (bool)($data['sitemap'] ?? true),
             npmBuild: (string)($data['npmBuild'] ?? 'yarn build'),
             port: (int)($data['port'] ?? 8000),
+            externalServer: (bool)($data['externalServer'] ?? false),
             layouts: Layouts::fromArray((array)($data['layouts'] ?? [])),
             paths: Paths::fromArray((array)($data['paths'] ?? [])),
         );

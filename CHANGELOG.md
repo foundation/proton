@@ -2,6 +2,16 @@
 
 All notable changes to Proton are documented in this file.
 
+## [0.13.1] - 2026-12-31
+
+### Added
+- `externalServer` setting for `proton watch`. Turn it on when your own web server (Apache, nginx, WAMP, MAMP) serves the `dist` folder. Watch then writes the live reload script into the pages, so they reload on that server too. `proton build` never writes the script. See [Use Your Own Web Server](docs/watch.md#use-your-own-web-server).
+
+### Fixed
+- Live reload in `proton watch` now works with `minify: true`. The minifier leaves out the closing `</body>` tag, and the dev server added its script only where it found that tag.
+- With `pretty: true`, an HTML comment is now written to the page as it is in the template. Previously the tags inside a comment were indented as real tags, which shifted the indentation of the rest of the page, and a `<script>` tag inside a comment lost its attributes and its code (it came out as `<script>1</script>`).
+- The data docs showed data variables without the `data` prefix. `{{ project }}` prints nothing; it is `{{ data.project }}`.
+
 ## [0.13.0] - 2026-12-31
 
 ### Fixed

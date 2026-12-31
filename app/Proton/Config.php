@@ -24,6 +24,13 @@ class Config
 
     public Settings $settings;
 
+    /**
+     * Where a built page asks whether the site was rebuilt. Null unless
+     * `proton watch` runs with the `externalServer` setting on: `proton build`
+     * never sets it, so a build has no live reload script in its pages.
+     */
+    public ?string $liveReloadEndpoint = null;
+
     /** @var array<string, string> */
     private array $removedSettings;
 
@@ -43,6 +50,15 @@ class Config
     public function removedSettings(): array
     {
         return $this->removedSettings;
+    }
+
+    /**
+     * Make every HTML page that is written from now on carry the live reload
+     * script, so that live reload works when another web server serves the pages.
+     */
+    public function writeLiveReloadIntoPages(): void
+    {
+        $this->liveReloadEndpoint = LiveReload::endpoint($this->settings->port);
     }
 
     public function initConfigFile(): bool
@@ -105,16 +121,17 @@ class Config
     private function toArray(Settings $settings): array
     {
         return [
-            'defaultExt' => $settings->defaultExt,
-            'domain'     => $settings->domain,
-            'autoindex'  => $settings->autoindex,
-            'debug'      => $settings->debug,
-            'pretty'     => $settings->pretty,
-            'minify'     => $settings->minify,
-            'sitemap'    => $settings->sitemap,
-            'npmBuild'   => $settings->npmBuild,
-            'port'       => $settings->port,
-            'layouts'    => [
+            'defaultExt'     => $settings->defaultExt,
+            'domain'         => $settings->domain,
+            'autoindex'      => $settings->autoindex,
+            'debug'          => $settings->debug,
+            'pretty'         => $settings->pretty,
+            'minify'         => $settings->minify,
+            'sitemap'        => $settings->sitemap,
+            'npmBuild'       => $settings->npmBuild,
+            'port'           => $settings->port,
+            'externalServer' => $settings->externalServer,
+            'layouts'        => [
                 'default' => $settings->layouts->default,
                 'rules'   => $settings->layouts->rules,
             ],

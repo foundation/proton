@@ -351,3 +351,126 @@ test('HTML and PHP pages still get an index folder', function (): void {
     expect(file_exists($this->tempDir . '/dist/about/index.html'))->toBeTrue();
     expect(file_exists($this->tempDir . '/dist/contact/index.php'))->toBeTrue();
 });
+
+// --- pretty output and HTML comments ---
+// The indenter does not know what a comment is: it read the tags inside one as
+// real tags. A script tag in a comment lost its attributes and its code.
+
+function prettyPage(object $test, string $content): string
+{
+    return (function () use ($content): string {
+        $this->createPage('index.html', $content, ['layout' => 'none']);
+
+        $config = new Config();
+        $page   = new Page('index.html', $config, new Data($config));
+        $writer = new PageWriter($page, createTwig($config, $page), $config);
+        $writer->savePage();
+
+        return (string)file_get_contents($this->tempDir . '/dist/index.html');
+    })->call($test);
+}
+
+test('pretty output keeps a script tag that is inside a comment', function (): void {
+    $comment = '<!-- <script type="module" src="/js/toc.js"></script> -->';
+    $output  = prettyPage($this, "<html><head>$comment<title>T</title></head><body><p>Hi</p></body></html>");
+
+    expect($output)->toContain($comment);
+});
+
+test('pretty output keeps a real script and a commented script apart', function (): void {
+    $output = prettyPage($this, '<html><head><script src="/a.js"></script><!-- <script src="/b.js"></script> --><script>run(1);</script></head><body></body></html>');
+
+    expect($output)->toContain('<script src="/a.js"></script>');
+    expect($output)->toContain('<!-- <script src="/b.js"></script> -->');
+    expect($output)->toContain('<script>run(1);</script>');
+});
+
+test('a comment with tags in it does not change the indentation after it', function (): void {
+    $plain  = prettyPage($this, '<html><body><!-- note --><main><p>Hi</p></main></body></html>');
+    $tagged = prettyPage($this, '<html><body><!-- <div><p>old</p></div> --><main><p>Hi</p></main></body></html>');
+
+    expect($tagged)->toBe(str_replace('<!-- note -->', '<!-- <div><p>old</p></div> -->', $plain));
+});
+
+test('pretty output keeps a comment of several lines as written', function (): void {
+    $comment = "<!--\n  To do:\n    <ul> is wrong here\n-->";
+    $output  = prettyPage($this, "<html><body>$comment<p>Hi</p></body></html>");
+
+    expect($output)->toContain($comment);
+});
+
+test('pretty output keeps a conditional comment', function (): void {
+    $comment = '<!--[if lt IE 9]><script src="/old.js"></script><![endif]-->';
+    $output  = prettyPage($this, "<html><head>$comment</head><body><p>Hi</p></body></html>");
+
+    expect($output)->toContain($comment);
+});
+
+test('pretty output does not take comment marks inside a script for a comment', function (): void {
+    $script = '<script>var a = "<!-- x -->"; if (a > 1) { run(); }</script>';
+    $output = prettyPage($this, "<html><body>$script<p>Hi</p></body></html>");
+
+    expect($output)->toContain($script);
+    expect($output)->toContain('<p>Hi</p>');
+});
+
+test('pretty output keeps a comment inside a pre block and a pre block inside a comment', function (): void {
+    $pre     = "<pre>one\n<!-- two -->\nthree</pre>";
+    $comment = "<!-- <pre>a\nb</pre> -->";
+    $output  = prettyPage($this, "<html><body>$pre$comment<p>Hi</p></body></html>");
+
+    expect($output)->toContain($pre);
+    expect($output)->toContain($comment);
+});
+
+// --- live reload script in the built page (externalServer) ---
+
+function writtenPage(object $test, string $name, string $content, bool $liveReload, array $settings = []): string
+{
+    return (function () use ($name, $content, $liveReload, $settings): string {
+        if ($settings !== []) {
+            $this->createConfigFile($settings);
+        }
+        $this->createPage($name, $content, ['layout' => 'none']);
+
+        $config = new Config();
+        if ($liveReload) {
+            $config->writeLiveReloadIntoPages();
+        }
+        $page   = new Page($name, $config, new Data($config));
+        $writer = new PageWriter($page, createTwig($config, $page), $config);
+        $writer->savePage();
+
+        $files = glob($this->tempDir . '/dist/{*,*/*}', GLOB_BRACE) ?: [];
+        $files = array_values(array_filter($files, is_file(...)));
+
+        return (string)file_get_contents($files[0]);
+    })->call($test);
+}
+
+test('a page has no live reload script by default', function (): void {
+    $output = writtenPage($this, 'index.html', '<html><body><p>Hi</p></body></html>', false);
+
+    expect($output)->not->toContain('__reload');
+});
+
+test('a page gets the live reload script when watch asks for it', function (): void {
+    $output = writtenPage($this, 'index.html', '<html><body><p>Hi</p></body></html>', true);
+
+    expect($output)->toContain('<script ' . App\Proton\LiveReload::MARKER . '>');
+    expect($output)->toContain('localhost:8000');
+    expect($output)->toMatch('#</script>\s*</body>#');
+});
+
+test('a minified page gets the live reload script', function (): void {
+    $output = writtenPage($this, 'index.html', '<html><body><p>Hi</p></body></html>', true, ['minify' => true, 'pretty' => false]);
+
+    expect($output)->toContain(App\Proton\LiveReload::MARKER);
+    expect($output)->toContain('localhost:8000');
+});
+
+test('a page that is not HTML never gets the live reload script', function (): void {
+    $output = writtenPage($this, 'robots.txt', "User-agent: *\nAllow: /\n", true);
+
+    expect($output)->toBe("User-agent: *\nAllow: /\n");
+});
