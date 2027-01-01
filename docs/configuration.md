@@ -46,6 +46,7 @@ paths:
 | `pretty` | bool | `true` | Pretty-prints (indents) the HTML output for readability. |
 | `minify` | bool | `false` | Minifies the HTML output. When enabled, this overrides `pretty`. |
 | `sitemap` | bool | `true` | Generates a `sitemap.xml` in the dist directory after each build. |
+| `sitemapExclude` | list | `[]` | Files and folders in the dist directory that the sitemap leaves out. See [Leaving Pages Out](sitemap.md#leaving-pages-out). |
 | `npmBuild` | string | `yarn build` | A shell command to run after pages are compiled. Typically used for CSS/JS bundling. Set to an empty string to disable. |
 | `port` | int | `8000` | The port the dev server listens on during `proton watch`. |
 | `externalServer` | bool | `false` | Turn this on when your own web server (Apache, nginx, WAMP, MAMP) serves the `dist` folder during `proton watch`. Watch then writes the live reload script into the pages. See [Use Your Own Web Server](watch.md#use-your-own-web-server). |
