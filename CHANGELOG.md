@@ -2,6 +2,15 @@
 
 All notable changes to Proton are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- `proton self-update` now ends with a message and exit code 0 after it updates. Since 0.13.0 the update itself worked, but the command then stopped with exit code 255 and printed no result: it tried to load more code from the PHAR after the file had been replaced.
+
+### Changed
+- Removed the `spatie/ray` dependency. Proton did not use it, and it ran code at the end of every command. A Composer install no longer downloads it.
+- The docs say how to update each kind of install. For Composer it is `composer global require foundation/proton -W`; `composer global update` cannot move to a new 0.x version. See [Updating Proton](docs/update.md).
+
 ## [0.14.0] - 2027-01-01
 
 ### Added
