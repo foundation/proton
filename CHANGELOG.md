@@ -2,6 +2,14 @@
 
 All notable changes to Proton are documented in this file.
 
+## [0.14.0] - 2027-01-01
+
+### Added
+- `sitemapExclude` setting: a list of files and folders in the dist folder that the sitemap leaves out, for example `docs/examples` or `"**/draft-*"`. See [Leaving Pages Out](docs/sitemap.md#leaving-pages-out).
+
+### Changed
+- A page with `<meta name="robots" content="noindex">` in its head is no longer listed in `sitemap.xml`. A sitemap that lists a page which asks not to be indexed sends search engines two opposite signals.
+
 ## [0.13.1] - 2026-12-31
 
 ### Added
