@@ -4,6 +4,9 @@ namespace App\Proton\Settings;
 
 final class Settings
 {
+    /**
+     * @param string[] $sitemapExclude Patterns for files in the dist folder that the sitemap leaves out
+     */
     public function __construct(
         public string $defaultExt = 'html',
         public string $domain = 'https://www.example.com',
@@ -12,6 +15,7 @@ final class Settings
         public bool $pretty = true,
         public bool $minify = false,
         public bool $sitemap = true,
+        public array $sitemapExclude = [],
         public string $npmBuild = 'yarn build',
         public int $port = 8000,
         public bool $externalServer = false,
@@ -33,11 +37,29 @@ final class Settings
             pretty: (bool)($data['pretty'] ?? true),
             minify: (bool)($data['minify'] ?? false),
             sitemap: (bool)($data['sitemap'] ?? true),
+            sitemapExclude: self::stringList($data['sitemapExclude'] ?? []),
             npmBuild: (string)($data['npmBuild'] ?? 'yarn build'),
             port: (int)($data['port'] ?? 8000),
             externalServer: (bool)($data['externalServer'] ?? false),
             layouts: Layouts::fromArray((array)($data['layouts'] ?? [])),
             paths: Paths::fromArray((array)($data['paths'] ?? [])),
         );
+    }
+
+    /**
+     * A setting that is a list of strings. One string is a list of one.
+     *
+     * @return string[]
+     */
+    private static function stringList(mixed $value): array
+    {
+        $list = [];
+        foreach ((array)$value as $item) {
+            if (is_scalar($item) && (string)$item !== '') {
+                $list[] = (string)$item;
+            }
+        }
+
+        return $list;
     }
 }

@@ -128,6 +128,7 @@ class Config
             'pretty'         => $settings->pretty,
             'minify'         => $settings->minify,
             'sitemap'        => $settings->sitemap,
+            'sitemapExclude' => $settings->sitemapExclude,
             'npmBuild'       => $settings->npmBuild,
             'port'           => $settings->port,
             'externalServer' => $settings->externalServer,
