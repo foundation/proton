@@ -22,7 +22,6 @@
         "laravel-zero/phar-updater": "^1.4",
         "michelf/php-markdown": "^2.0",
         "samdark/sitemap": "^3.1",
-        "spatie/ray": "^1.32",
         "symfony/yaml": "^8.0",
         "tempest/highlight": "^2.0",
         "twig/markdown-extra": "^3.10",
