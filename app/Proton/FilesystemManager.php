@@ -11,7 +11,10 @@ class FilesystemManager
 {
     public Paths $paths;
 
-    public function __construct(Config $config)
+    /**
+     * @param string $separator the separator of the system; a test can set it
+     */
+    public function __construct(Config $config, protected string $separator = DIRECTORY_SEPARATOR)
     {
         $this->paths = $config->settings->paths;
     }
@@ -38,7 +41,8 @@ class FilesystemManager
             // Skip dot files unless explicitly included
             if ($includeDotFiles || !str_starts_with((string)$info->getFilename(), '.')) {
                 // Remove the pages folder name from the file name
-                $files[] = substr_replace($info->getPathname(), '', 0, $dirLength);
+                $name    = substr_replace($info->getPathname(), '', 0, $dirLength);
+                $files[] = Path::forwardSlashes($name, $this->separator);
             }
         }
 

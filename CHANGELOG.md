@@ -2,6 +2,12 @@
 
 All notable changes to Proton are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- `proton watch` on Windows did not rebuild when a file below the watch folder changed. Windows gives `src\pages\index.html` and `proton.yml` says `src/pages`, so Proton did not see that the file is a page, a layout, a partial, a macro, a data file or an asset. Proton now compares all paths with forward slashes. A path in `proton.yml` may be written either way.
+- On Windows a page in a subfolder got backslashes in `page.url`, `page.canonical`, `page.parent`, `page.dirname`, `page.path` and in its `sitemap.xml` entry (`/docs\guide/intro/`), `page.depth` was 1 for every subfolder level, and a layout rule for a nested folder such as `docs/guide` did not match. Proton now reads all file names with forward slashes.
+
 ## [0.14.1] - 2027-01-01
 
 ### Fixed
