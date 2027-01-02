@@ -52,8 +52,9 @@ class Init extends Command
                 }
 
                 $this->info("Cloning $clone");
-                $command = "git clone $clone .";
-                $process = new TerminalCommand($command);
+                // A list, so the URL is one argument for git and never passes
+                // through a shell. `--` stops git from reading it as an option.
+                $process = new TerminalCommand(['git', 'clone', '--', $clone, '.']);
                 $process->start();
 
                 if (!$process->isSuccessful()) {

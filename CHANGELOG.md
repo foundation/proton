@@ -2,6 +2,11 @@
 
 All notable changes to Proton are documented in this file.
 
+## [0.14.3] - 2027-01-01
+
+### Security
+- `proton init --template <url>` passed the URL to a shell, so a URL with shell characters in it (`;`, `${IFS}`, `#`) ran commands as the user who ran `proton`. Every version since 0.5.0 is affected. You are only at risk if you run `init --template` with a link from someone you do not trust. Proton now gives the URL to `git` as one argument, without a shell.
+
 ## [0.14.2] - 2027-01-01
 
 ### Fixed

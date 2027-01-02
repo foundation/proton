@@ -7,15 +7,24 @@ namespace App\Proton;
 use Symfony\Component\Process\Process;
 
 // ---------------------------------------------------------------------------------
-// Proton BrowserSyncServer
+// Proton TerminalCommand — runs a program and prints its output
 // ---------------------------------------------------------------------------------
 class TerminalCommand implements ProcessInterface
 {
     public Process $process;
 
-    public function __construct(string $process, public string $done= '')
+    /**
+     * @param string|list<string> $process a list is the program and its arguments,
+     *                                     each passed as it is, with no shell. Text
+     *                                     is a command line that a shell reads, so
+     *                                     it must never hold a value from outside
+     *                                     proton.yml.
+     */
+    public function __construct(string|array $process, public string $done= '')
     {
-        $this->process = Process::fromShellCommandline($process);
+        $this->process = is_array($process)
+            ? new Process($process)
+            : Process::fromShellCommandline($process);
     }
 
     #[\Override]

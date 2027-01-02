@@ -68,3 +68,21 @@ test('init with template stops when the clone fails', function (): void {
 
     expect(is_dir($empty . '/src'))->toBeFalse();
 });
+
+// The template URL is one argument for git. It must never reach a shell, where
+// `;`, `${IFS}` and `#` in a URL would run other commands as the user.
+test('init with template does not run shell commands that are inside the URL', function (): void {
+    $empty = $this->tempDir . '/empty';
+    mkdir($empty);
+    chdir($empty);
+
+    ob_start();
+    $this->artisan('init', ['--template' => 'http://127.0.0.1:9/x;touch${IFS}INJECTED;#git'])
+         ->expectsOutputToContain('Could not clone')
+         ->assertExitCode(1)
+         ->run();
+    ob_end_clean();
+
+    expect(file_exists($empty . '/INJECTED'))->toBeFalse()
+        ->and(is_dir($empty . '/src'))->toBeFalse();
+});
