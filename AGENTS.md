@@ -22,7 +22,8 @@ User-facing docs live in `docs/` and are hosted at https://foundationcss.com/pro
 - **Build PHAR:** `bin/build.sh [version]` (uses Box to compile, falls back to latest git tag)
 - **Smoke test a PHAR:** `bin/smoke.sh [path]` (runs version, help, init, build and watch against a built PHAR; defaults to `builds/proton`)
 - **Run locally:** `php proton <command>`
-- **Run all checks:** `composer quality`
+- **Run all checks:** `composer quality` (PHP-CS-Fixer, PHPStan, PHPMD, Rector, PHP_CodeSniffer; the same setup as Total CMS)
+- **Mess detection:** `composer md` reports only violations that are not in `phpmd.baseline.xml`. After you refactor a hot spot, run `composer md:baseline` to drop it from the baseline.
 - **Auto-fix all:** `composer clean`
 
 ## Git workflow
@@ -31,6 +32,7 @@ Uses **gitflow**. `develop` is the main integration branch. Release branches mer
 
 ## Code style
 
+- Every PHP file in `app/` and `config/` starts with `declare(strict_types=1);` (an architecture test checks it). A value from YAML or front matter that must be text goes through `Page::text()` or a cast where it comes in.
 - PHP 8.4+, PSR-12, PSR-4 autoloading (`App\` → `app/`, `Tests\` → `tests/`)
 - Pest for testing
 - Quality tools: PHP-CS-Fixer, PHPStan (level 8), PHPMD, PHP_CodeSniffer, Rector

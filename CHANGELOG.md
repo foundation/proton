@@ -8,6 +8,7 @@ All notable changes to Proton are documented in this file.
 - `proton self-update` now ends with a message and exit code 0 after it updates. Since 0.13.0 the update itself worked, but the command then stopped with exit code 255 and printed no result: it tried to load more code from the PHAR after the file had been replaced.
 
 ### Changed
+- A page whose `output`, `layout` or `batch` value is a list now stops the build with a clear message, for example "The `output` value of a page must be text." A number, such as `output: 2024`, still works.
 - Removed the `spatie/ray` dependency. Proton did not use it, and it ran code at the end of every command. A Composer install no longer downloads it.
 - The docs say how to update each kind of install. For Composer it is `composer global require foundation/proton -W`; `composer global update` cannot move to a new 0.x version. See [Updating Proton](docs/update.md).
 
