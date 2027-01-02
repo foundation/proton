@@ -1,6 +1,7 @@
 <?php
 
 use App\Proton\Config;
+use App\Proton\Exceptions\ConfigException;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Helpers\TestFixtures;
 
@@ -208,4 +209,23 @@ test('a number as a path or as the default layout is read as text', function ():
     expect($settings->layouts->default)->toBe('404');
     expect($settings->layouts->rules)->toBe(['blog' => '2024']);
     expect($settings->paths->dist)->toBe('2024');
+});
+
+test('a path written with backslashes is read with forward slashes', function (): void {
+    $this->createConfigFile([
+        'paths' => ['pages' => 'src\pages', 'assets' => 'src\assets\\', 'watch' => 'src'],
+    ]);
+
+    $paths = new Config()->settings->paths;
+
+    expect($paths->pages)->toBe('src/pages');
+    expect($paths->assets)->toBe('src/assets/');
+    expect($paths->watch)->toBe('src');
+});
+
+test('a list as a path is a config error', function (): void {
+    $this->createConfigFile(['paths' => ['dist' => ['a', 'b']]]);
+
+    expect(fn (): Config => new Config())
+        ->toThrow(ConfigException::class, 'The `paths.dist` setting in proton.yml must be a folder name.');
 });

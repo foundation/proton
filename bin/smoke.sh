@@ -20,12 +20,27 @@ PORT=${PROTON_SMOKE_PORT:-8791}
 WORK=$(mktemp -d)
 WATCH_PID=""
 
-cleanup() {
-    if [ -n "$WATCH_PID" ]; then
-        kill "$WATCH_PID" 2>/dev/null || true
-        wait "$WATCH_PID" 2>/dev/null || true
+# Stop the running watch command and the dev server that it started.
+stop_watch() {
+    if [ -z "$WATCH_PID" ]; then
+        return 0
     fi
-    rm -rf "$WORK"
+    if [ -r "/proc/$WATCH_PID/winpid" ]; then
+        # Git Bash on Windows: kill would leave the dev server running, so end
+        # the whole process tree by its Windows process id.
+        taskkill //F //T //PID "$(cat "/proc/$WATCH_PID/winpid")" > /dev/null 2>&1 || true
+    else
+        kill "$WATCH_PID" 2>/dev/null || true
+    fi
+    wait "$WATCH_PID" 2>/dev/null || true
+    WATCH_PID=""
+}
+
+cleanup() {
+    stop_watch
+    # Windows cannot remove the folder that the shell is in
+    cd /
+    rm -rf "$WORK" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -88,6 +103,10 @@ echo '<header>First header</header>' > src/partials/header.html
 echo '{% include "header.html" %}<h1>Home</h1>' > src/pages/index.html
 echo '<h1>About</h1>' > src/pages/about.html
 printf -- '---\nlayout: none\n---\nUser-agent: *\nDisallow: /admin\n' > src/pages/robots.txt
+# A page two folders deep. On Windows its name comes back with backslashes,
+# which must not reach its URL or the sitemap.
+mkdir -p src/pages/docs/guide
+echo '<p>{{ page.url }} depth {{ page.depth }}</p>' > src/pages/docs/guide/intro.html
 
 echo "==> Build"
 php "$PHAR" build > /dev/null
@@ -95,6 +114,9 @@ grep --quiet "First header" dist/index.html || fail "build did not write the hom
 [ -f dist/about/index.html ] || fail "build did not write dist/about/index.html"
 [ -f dist/robots.txt ] || fail "build did not write dist/robots.txt"
 grep --quiet "^Disallow: /admin$" dist/robots.txt || fail "robots.txt was not written as rendered"
+[ -f dist/docs/guide/intro/index.html ] || fail "build did not write dist/docs/guide/intro/index.html"
+grep --quiet "/docs/guide/intro/ depth 2" dist/docs/guide/intro/index.html || fail "a page in a subfolder does not get its URL with forward slashes"
+grep --quiet "<loc>[^<]*/docs/guide/intro/</loc>" dist/sitemap.xml || fail "the sitemap does not list a page in a subfolder with forward slashes"
 
 echo "==> Watch and dev server"
 php "$PHAR" watch > "$WORK/watch.log" 2>&1 &
@@ -105,9 +127,7 @@ fetch / | grep --quiet "/__reload" || fail "the dev server does not add the live
 echo '<header>Second header</header>' > src/partials/header.html
 wait_for / "Second header" || fail "watch did not rebuild after a partial changed"
 
-kill "$WATCH_PID"
-wait "$WATCH_PID" 2>/dev/null || true
-WATCH_PID=""
+stop_watch
 
 echo "==> Watch for another web server"
 echo 'externalServer: true' >> proton.yml
@@ -120,9 +140,7 @@ curl --silent --include --max-time 5 "http://localhost:$PORT/__reload" | grep --
 [ "$(fetch / | grep --count "<script")" = "1" ] || fail "the dev server added a second live reload script"
 grep --quiet "__reload" dist/robots.txt && fail "the live reload script was written into robots.txt"
 
-kill "$WATCH_PID"
-wait "$WATCH_PID" 2>/dev/null || true
-WATCH_PID=""
+stop_watch
 
 php "$PHAR" build > /dev/null
 grep --quiet "__reload" dist/index.html && fail "build left the live reload script in the page"

@@ -179,3 +179,25 @@ test('clearCache removes proton cache directory', function (): void {
 
     expect(is_dir($this->tempDir . '/.proton-cache'))->toBeFalse();
 });
+
+// --- Windows paths ---
+// On Windows the names below a folder come back with backslashes (blog\post.html).
+// A page name with a backslash gives /blog\post/ as its URL and as its sitemap
+// entry, and a layout rule for "docs/guide" does not match it.
+
+test('getAllFiles returns names with forward slashes on Windows', function (): void {
+    // A file with backslashes in its name stands in for a Windows path
+    file_put_contents($this->tempDir . '/src/pages/docs\guide\intro.html', '<h1>Intro</h1>');
+
+    $fsManager = new FilesystemManager(new Config(), '\\');
+
+    expect($fsManager->getAllFiles($this->tempDir . '/src/pages'))->toBe(['docs/guide/intro.html']);
+});
+
+test('getAllFiles keeps a backslash that is part of a name', function (): void {
+    file_put_contents($this->tempDir . '/src/pages/a\b.html', '<h1>A</h1>');
+
+    $fsManager = new FilesystemManager(new Config());
+
+    expect($fsManager->getAllFiles($this->tempDir . '/src/pages'))->toBe(['a\b.html']);
+});

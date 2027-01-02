@@ -1,6 +1,7 @@
 <?php
 
 use App\Proton\FileScanner;
+use App\Proton\Path;
 use Tests\Helpers\TestFixtures;
 
 uses(TestFixtures::class);
@@ -239,4 +240,30 @@ test('scan does not read files that were not saved recently', function (): void 
     touch($file, $time - 60);
 
     expect($scanner->scan())->toBe([]);
+});
+
+// --- Windows paths ---
+// On Windows the folders below the watched folder come back with backslashes
+// (src\pages\index.html), and proton.yml has forward slashes (src/pages).
+// The scanner reports every path with forward slashes.
+
+test('forwardSlashes turns the separators of a Windows path into forward slashes', function (): void {
+    expect(Path::forwardSlashes('src\pages\times.html', '\\'))->toBe('src/pages/times.html');
+    expect(Path::forwardSlashes('src/pages\times.html', '\\'))->toBe('src/pages/times.html');
+});
+
+test('forwardSlashes leaves a path alone where a backslash is part of a name', function (): void {
+    expect(Path::forwardSlashes('src/pages/a\b.html', '/'))->toBe('src/pages/a\b.html');
+});
+
+test('scan reports a Windows path with forward slashes', function (): void {
+    // A file with backslashes in its name stands in for a Windows path
+    $scanner = new FileScanner([$this->tempDir], '\\');
+    $scanner->snapshot();
+
+    file_put_contents($this->tempDir . '/src\pages\times.html', '<h1>Times</h1>');
+
+    $changes = $scanner->scan();
+    expect($changes)->toHaveCount(1);
+    expect($changes[0]['path'])->toBe($this->tempDir . '/src/pages/times.html');
 });

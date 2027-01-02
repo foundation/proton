@@ -389,3 +389,19 @@ test('a deleted asset is removed from dist when the assets folder is not two lev
 
     expect(file_exists($this->tempDir . '/dist/css/style.css'))->toBeFalse();
 });
+
+// --- Windows paths ---
+
+test('a page the scanner finds below the watch folder on Windows is a page', function (): void {
+    // Windows: watch is "src", the scanner finds src\pages\times.html
+    $scanner = new FileScanner([$this->tempDir], '\\');
+    $scanner->snapshot();
+    file_put_contents($this->tempDir . '/src\pages\times.html', '<h1>Times</h1>');
+    $path = $scanner->scan()[0]['path'];
+
+    $watcher = new Watcher($this->output, $this->config, $this->builder, $this->fsManager, $scanner, $this->server);
+
+    expect($watcher->isPagesPath($path))->toBeTrue();
+    expect($watcher->isTemplatesPath($path))->toBeTrue();
+    expect($watcher->isAssetsPath($path))->toBeFalse();
+});

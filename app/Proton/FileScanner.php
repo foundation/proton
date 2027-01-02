@@ -11,6 +11,9 @@ namespace App\Proton;
 // keeps its time. For a file that was saved in the last few seconds the scanner
 // also compares the content. Older files are compared by their time only, so a
 // scan does not read the whole site.
+//
+// Every path is reported with forward slashes, as proton.yml writes them. On
+// Windows the folders below a watched folder come back with backslashes.
 // ---------------------------------------------------------------------------------
 class FileScanner
 {
@@ -31,9 +34,13 @@ class FileScanner
     /** @var array<string, string> path => content hash, only for recently saved files */
     protected array $hashes = [];
 
+    /**
+     * @param string[] $paths     the folders to watch
+     * @param string   $separator the separator of the system; a test can set it
+     */
     public function __construct(
-        /** @var string[] */
         protected array $paths,
+        protected string $separator = DIRECTORY_SEPARATOR,
     ) {
     }
 
@@ -151,7 +158,7 @@ class FileScanner
                 }
 
                 if ($info->isFile()) {
-                    $map[$info->getPathname()] = $info->getMTime();
+                    $map[Path::forwardSlashes($info->getPathname(), $this->separator)] = $info->getMTime();
                 }
             }
         }

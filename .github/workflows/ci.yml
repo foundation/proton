@@ -82,3 +82,35 @@ jobs:
       # server that failed in the PHAR, a missing self-update command) are
       # found only by running the built file.
       - run: bin/smoke.sh builds/proton
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proton-phar
+          path: builds/proton
+          retention-days: 3
+
+  windows:
+    name: Smoke test the PHAR on Windows
+    # Windows gives paths with backslashes. Until 0.14.1 watch did not rebuild
+    # there, and no test ran on Windows to show it.
+    needs: phar
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          # Off by default in PHP for Windows, and the PHAR does not start without it
+          extensions: fileinfo
+          coverage: none
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: proton-phar
+          path: ci-phar
+
+      - run: bash bin/smoke.sh ci-phar/proton
