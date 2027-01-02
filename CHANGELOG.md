@@ -5,6 +5,7 @@ All notable changes to Proton are documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- `proton watch` missed a change when a file was saved twice within the same second, or in the same second as the scan before it. A file's time has whole seconds, so Proton now also compares the content of files that were saved in the last few seconds.
 - `proton self-update` now ends with a message and exit code 0 after it updates. Since 0.13.0 the update itself worked, but the command then stopped with exit code 255 and printed no result: it tried to load more code from the PHAR after the file had been replaced.
 
 ### Changed
