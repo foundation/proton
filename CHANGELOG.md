@@ -2,11 +2,11 @@
 
 All notable changes to Proton are documented in this file.
 
-## [Unreleased]
+## [0.14.1] - 2027-01-01
 
 ### Fixed
 - `proton watch` missed a change when a file was saved twice within the same second, or in the same second as the scan before it. A file's time has whole seconds, so Proton now also compares the content of files that were saved in the last few seconds.
-- `proton self-update` now ends with a message and exit code 0 after it updates. Since 0.13.0 the update itself worked, but the command then stopped with exit code 255 and printed no result: it tried to load more code from the PHAR after the file had been replaced.
+- `proton self-update` now ends with a message and exit code 0 after it updates. Since 0.13.0 the update itself worked, but the command then stopped with exit code 255 and printed no result: it tried to load more code from the PHAR after the file had been replaced. The fix works from the next update on: the update from 0.13.0, 0.13.1 or 0.14.0 to this version is still run by the old PHAR, so it updates and then ends the old way once more.
 
 ### Changed
 - A page whose `output`, `layout` or `batch` value is a list now stops the build with a clear message, for example "The `output` value of a page must be text." A number, such as `output: 2024`, still works.
