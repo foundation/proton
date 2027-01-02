@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton\Settings;
 
 final class Paths
@@ -22,14 +24,14 @@ final class Paths
     public static function fromArray(array $data): self
     {
         return new self(
-            dist: $data['dist'] ?? 'dist',
-            assets: $data['assets'] ?? 'src/assets',
-            data: $data['data'] ?? 'src/data',
-            layouts: $data['layouts'] ?? 'src/layouts',
-            macros: $data['macros'] ?? 'src/macros',
-            pages: $data['pages'] ?? 'src/pages',
-            partials: $data['partials'] ?? 'src/partials',
-            watch: $data['watch'] ?? 'src',
+            dist: (string)($data['dist'] ?? 'dist'),
+            assets: (string)($data['assets'] ?? 'src/assets'),
+            data: (string)($data['data'] ?? 'src/data'),
+            layouts: (string)($data['layouts'] ?? 'src/layouts'),
+            macros: (string)($data['macros'] ?? 'src/macros'),
+            pages: (string)($data['pages'] ?? 'src/pages'),
+            partials: (string)($data['partials'] ?? 'src/partials'),
+            watch: (string)($data['watch'] ?? 'src'),
         );
     }
 }

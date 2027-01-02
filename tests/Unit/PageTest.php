@@ -692,3 +692,35 @@ test('page.slug normalizes filename', function (): void {
 
     expect($page->data['page']['slug'])->toBe('my-cool-page');
 });
+
+// --- values from YAML that are not text ---
+// YAML reads `output: 2024` as a number. Proton's files declare strict types,
+// so a number must be turned into text where it comes in, not where it is used.
+
+test('a number as the output name in front matter names the page', function (): void {
+    $this->createPage('year.html', '<p>Year</p>', ['output' => 2024]);
+
+    $config = new Config();
+    $page   = new Page('year.html', $config, new Data($config));
+
+    expect($page->data['page']['url'])->toBe('/2024');
+    expect($page->data['page']['outputPath'])->toBe('2024');
+});
+
+test('a number as the layout name in front matter names the layout', function (): void {
+    $this->createPage('index.html', '<p>Home</p>', ['layout' => 404]);
+
+    $config = new Config();
+    $page   = new Page('index.html', $config, new Data($config));
+
+    expect($page->content)->toContain('{% extends "@layouts/404" %}');
+});
+
+test('a list as the output name in front matter is a build error', function (): void {
+    $this->createPage('index.html', '<p>Home</p>', ['output' => ['a', 'b']]);
+
+    $config = new Config();
+
+    expect(fn (): Page => new Page('index.html', $config, new Data($config)))
+        ->toThrow(BuildException::class, 'The `output` value of a page must be text.');
+});

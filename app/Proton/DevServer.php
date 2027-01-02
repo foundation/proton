@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 use Symfony\Component\Process\ExecutableFinder;
@@ -65,6 +67,7 @@ class DevServer implements ProcessInterface
         return $copy;
     }
 
+    #[\Override]
     public function start(): void
     {
         // Write initial timestamp so the reload file exists
@@ -83,6 +86,7 @@ class DevServer implements ProcessInterface
         });
     }
 
+    #[\Override]
     public function stop(): void
     {
         $this->process->stop();

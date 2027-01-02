@@ -196,3 +196,16 @@ test('writeLiveReloadIntoPages points pages at the dev server port', function ()
 
     expect($config->liveReloadEndpoint)->toBe('http://localhost:3000/__reload');
 });
+
+test('a number as a path or as the default layout is read as text', function (): void {
+    $this->createConfigFile([
+        'layouts' => ['default' => 404, 'rules' => ['blog' => 2024]],
+        'paths'   => ['dist' => 2024],
+    ]);
+
+    $settings = new Config()->settings;
+
+    expect($settings->layouts->default)->toBe('404');
+    expect($settings->layouts->rules)->toBe(['blog' => '2024']);
+    expect($settings->paths->dist)->toBe('2024');
+});

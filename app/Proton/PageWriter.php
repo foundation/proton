@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 use Gajus\Dindent\Indenter;
@@ -123,7 +125,7 @@ class PageWriter
         // If output name defined in page data, return that
         $name = $this->page->getPageData(Page::OUTPUTKEY);
         if ($name) {
-            return $name;
+            return Page::text($name, Page::OUTPUTKEY);
         }
 
         $filePath = [];

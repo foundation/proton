@@ -483,3 +483,15 @@ test('a page that is not HTML never gets the live reload script', function (): v
 
     expect($output)->toBe("User-agent: *\nAllow: /\n");
 });
+
+test('a page with a number as its output name is written under that name', function (): void {
+    $this->createLayout('default.html', '<html><body>{% block content %}{% endblock %}</body></html>');
+    $this->createPage('year.html', '<p>Year</p>', ['output' => 2024]);
+
+    $config = new Config();
+    $data   = new Data($config);
+    $page   = new Page('year.html', $config, $data);
+    new PageWriter($page, createTwig($config, $page), $config)->savePage();
+
+    expect(file_exists($this->tempDir . '/dist/2024'))->toBeTrue();
+});

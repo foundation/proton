@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 use Twig\Environment;
@@ -26,7 +28,7 @@ class PageBatchWriter extends PageWriter
 
     public function processBatch(): void
     {
-        $batchkey  = $this->page->getPageData(Page::BATCHKEY);
+        $batchkey  = Page::text($this->page->getPageData(Page::BATCHKEY), Page::BATCHKEY);
         $batchData = $this->page->getData($batchkey);
         foreach ($batchData as $key => $props) {
             $this->batchkey = (string)$key;

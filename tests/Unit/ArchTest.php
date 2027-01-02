@@ -5,6 +5,12 @@ use App\Proton\NullOutput;
 use App\Proton\Output;
 use LaravelZero\Framework\Commands\Command;
 
+// Strict types turn a silent type conversion into an error. A value from YAML
+// that is not text is turned into text where it comes in (see Page::text).
+arch('every class declares strict types')
+    ->expect('App')
+    ->toUseStrictTypes();
+
 arch('Proton exceptions extend RuntimeException')
     ->expect('App\Proton\Exceptions')
     ->toExtend(RuntimeException::class);

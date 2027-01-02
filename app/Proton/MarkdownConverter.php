@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 use Michelf\MarkdownExtra;
@@ -34,7 +36,8 @@ class MarkdownConverter implements MarkdownInterface
         $this->converter->header_id_func = function (string $heading): string {
             $slug = strtolower(trim($heading));
             $slug = str_replace(' ', '-', $slug);
-            $slug = preg_replace('/[^a-z0-9\-]/', '', $slug);
+            // preg_replace gives null only when the pattern fails; the heading then gets no id
+            $slug = preg_replace('/[^a-z0-9\-]/', '', $slug) ?? '';
 
             // Ensure IDs don't start with a number
             if ($slug !== '' && ctype_digit($slug[0])) {
@@ -45,6 +48,7 @@ class MarkdownConverter implements MarkdownInterface
         };
     }
 
+    #[\Override]
     public function convert(string $body): string
     {
         $this->toc  = [];

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Commands;
 
 use LaravelZero\Framework\Commands\Command;
@@ -21,6 +23,7 @@ class HelpCommand extends Command
         'watch' => 'Watch the template folders for changes and rebuild',
     ];
 
+    #[\Override]
     protected function configure(): void
     {
         $this->addArgument('command_name', InputArgument::OPTIONAL, 'The command name', 'help');

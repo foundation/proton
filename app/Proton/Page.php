@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 // ---------------------------------------------------------------------------------
@@ -144,7 +146,7 @@ class Page
     ): string {
         // If output name defined in page data, use that
         if (isset($pageData[self::OUTPUTKEY])) {
-            return '/' . ltrim($pageData[self::OUTPUTKEY], '/');
+            return '/' . ltrim(self::text($pageData[self::OUTPUTKEY], self::OUTPUTKEY), '/');
         }
 
         $parts = [];
@@ -183,7 +185,7 @@ class Page
         Config $config,
     ): string {
         if (isset($pageData[self::OUTPUTKEY])) {
-            return $pageData[self::OUTPUTKEY];
+            return self::text($pageData[self::OUTPUTKEY], self::OUTPUTKEY);
         }
 
         $parts = [];
@@ -201,6 +203,8 @@ class Page
 
     /**
      * @param array<string, mixed> $pageData
+     *
+     * @return array<string, mixed>
      */
     public static function computeMetadata(
         string $name,
@@ -269,8 +273,21 @@ class Page
         if (self::NOLAYOUT !== $layout) {
             // Content Block Wrapper
             $this->addContentBlockWrapper();
-            $this->addContentLayout($layout);
+            $this->addContentLayout(self::text($layout, self::LAYOUTKEY));
         }
+    }
+
+    /**
+     * A value from front matter or proton.yml as text. YAML reads `output: 2024`
+     * as a number, and a name is always text.
+     */
+    public static function text(mixed $value, string $key): string
+    {
+        if (!is_scalar($value)) {
+            throw new Exceptions\BuildException("The `$key` value of a page must be text.");
+        }
+
+        return (string)$value;
     }
 
     private function addContentLayout(string $layout): void

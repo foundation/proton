@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 use App\Proton\Settings\Paths;
@@ -75,6 +77,7 @@ class PageManager
             {
             }
 
+            #[\Override]
             public function load(string $class): ?object
             {
                 if ($class === MarkdownRuntime::class) {

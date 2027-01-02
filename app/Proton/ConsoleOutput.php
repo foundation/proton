@@ -12,6 +12,7 @@ class ConsoleOutput implements Output
     {
     }
 
+    #[\Override]
     public function info(string $message): void
     {
         if (!$this->quiet) {
@@ -19,6 +20,7 @@ class ConsoleOutput implements Output
         }
     }
 
+    #[\Override]
     public function detail(string $message): void
     {
         if ($this->verbose) {
@@ -29,6 +31,7 @@ class ConsoleOutput implements Output
     /**
      * Errors are shown even in quiet mode.
      */
+    #[\Override]
     public function error(string $message): void
     {
         $this->command->error($message);
