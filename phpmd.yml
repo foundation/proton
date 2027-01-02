@@ -1,0 +1,36 @@
+# PHPMD ruleset, see https://phpmd.org/documentation/creating-a-ruleset.html
+#
+# The same rules and thresholds as Total CMS. They report structural hot spots
+# and dead code, not style. Everything the code violated when this was set up
+# is accepted in phpmd.baseline.xml, so `composer md` reports only NEW
+# violations and is a CI gate. When a hot spot is refactored, run
+# `composer md:baseline` to drop it from the baseline.
+#
+# Left out on purpose:
+#   ErrorControlOperator  — `@` is deliberate where a missing file is not an error
+#   BooleanArgumentFlag   — `bool $clean = false` flags are the convention
+#   StaticAccess, MissingImport, ElseExpression, Long/ShortVariable, ShortMethodName
+# Raised: CyclomaticComplexity 10→20, NPathComplexity 200→2000,
+#   ExcessiveClassComplexity 50→100, CouplingBetweenObjects 13→20.
+name: 'Proton'
+description: 'Structural hot spots and dead code; style is php-cs-fixer''s job.'
+rules:
+  - ref: rulesets/cleancode.xml
+    exclude: [StaticAccess, MissingImport, ElseExpression, BooleanArgumentFlag, ErrorControlOperator]
+  - ref: rulesets/codesize.xml
+    exclude: [CyclomaticComplexity, NPathComplexity, ExcessiveClassComplexity]
+  - ref: rulesets/codesize.xml/CyclomaticComplexity
+    properties: { maximum: 20 }
+  - ref: rulesets/codesize.xml/NPathComplexity
+    properties: { maximum: 2000 }
+  - ref: rulesets/codesize.xml/ExcessiveClassComplexity
+    properties: { maximum: 100 }
+  - ref: rulesets/design.xml
+    exclude: [CouplingBetweenObjects]
+  - ref: rulesets/design.xml/CouplingBetweenObjects
+    properties: { maximum: 20 }
+  - ref: rulesets/controversial.xml
+  - ref: rulesets/naming.xml
+    exclude: [LongVariable, ShortVariable, ShortMethodName]
+  - ref: rulesets/unusedcode.xml
+    exclude: [UnusedFormalParameter]

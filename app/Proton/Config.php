@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 use App\Proton\Exceptions\ConfigException;
 use App\Proton\Settings\Settings;
+use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 class Config
@@ -32,7 +35,7 @@ class Config
     public ?string $liveReloadEndpoint = null;
 
     /** @var array<string, string> */
-    private array $removedSettings;
+    private readonly array $removedSettings;
 
     public function __construct()
     {
@@ -78,7 +81,7 @@ class Config
 
     public function configFileExists(): bool
     {
-        return array_any(self::CONFIGFILES, fn ($configFile): bool => file_exists($configFile));
+        return array_any(self::CONFIGFILES, fn (string $configFile): bool => file_exists($configFile));
     }
 
     public function dump(): void
@@ -102,7 +105,7 @@ class Config
             if (file_exists($configFile)) {
                 try {
                     $parsed = Yaml::parseFile($configFile);
-                } catch (\Symfony\Component\Yaml\Exception\ParseException $e) {
+                } catch (ParseException $e) {
                     throw new ConfigException("Failed to parse config file '$configFile': " . $e->getMessage(), 0, $e);
                 }
                 if (is_array($parsed)) {

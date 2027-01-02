@@ -1,13 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 use Symfony\Component\Yaml\Yaml;
 
 final class FrontMatterParser
 {
-    private const PATTERN_WITH_CONTENT = '/\A---\s*\n(.*?)\n---\s*\n(.*)\z/s';
-    private const PATTERN_DATA_ONLY    = '/\A---\s*\n(.*?)\n---\s*\n/s';
+    private const string PATTERN_WITH_CONTENT = '/\A---\s*\n(.*?)\n---\s*\n(.*)\z/s';
+    private const string PATTERN_DATA_ONLY    = '/\A---\s*\n(.*?)\n---\s*\n/s';
 
     /**
      * Parse front matter and return both the YAML data and remaining content.

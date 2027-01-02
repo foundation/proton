@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 use Michelf\MarkdownExtra;
@@ -8,7 +10,7 @@ use Twig\Extra\Markdown\MarkdownInterface;
 
 class MarkdownConverter implements MarkdownInterface
 {
-    private MarkdownExtra $converter;
+    private readonly MarkdownExtra $converter;
 
     /** @var array<int, array{id: string, text: string, level: int}> */
     private array $toc = [];
@@ -18,7 +20,7 @@ class MarkdownConverter implements MarkdownInterface
         $this->converter            = new MarkdownExtra();
         $this->converter->hard_wrap = true;
 
-        $highlighter = new Highlighter();
+        $highlighter                              = new Highlighter();
         $this->converter->code_block_content_func = function (string $code, string $language) use ($highlighter): string {
             if ($language === '') {
                 return htmlspecialchars($code, ENT_NOQUOTES);
@@ -34,7 +36,8 @@ class MarkdownConverter implements MarkdownInterface
         $this->converter->header_id_func = function (string $heading): string {
             $slug = strtolower(trim($heading));
             $slug = str_replace(' ', '-', $slug);
-            $slug = preg_replace('/[^a-z0-9\-]/', '', $slug);
+            // preg_replace gives null only when the pattern fails; the heading then gets no id
+            $slug = preg_replace('/[^a-z0-9\-]/', '', $slug) ?? '';
 
             // Ensure IDs don't start with a number
             if ($slug !== '' && ctype_digit($slug[0])) {
@@ -45,9 +48,10 @@ class MarkdownConverter implements MarkdownInterface
         };
     }
 
+    #[\Override]
     public function convert(string $body): string
     {
-        $this->toc = [];
+        $this->toc  = [];
         $html       = $this->converter->transform($body);
 
         // Extract h2 headings with their IDs for the table of contents

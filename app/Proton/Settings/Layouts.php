@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton\Settings;
 
 final class Layouts
@@ -19,8 +21,8 @@ final class Layouts
     public static function fromArray(array $data): self
     {
         return new self(
-            default: $data['default'] ?? 'default.html',
-            rules: (array)($data['rules'] ?? []),
+            default: (string)($data['default'] ?? 'default.html'),
+            rules: array_map(strval(...), (array)($data['rules'] ?? [])),
         );
     }
 }

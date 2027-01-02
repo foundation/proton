@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 // ---------------------------------------------------------------------------------
@@ -17,8 +19,8 @@ class Page
      * `{%- block name -%}`, `{%block name%}`, `{% endblock %}`, `{% endblock name %}`.
      * The short form `{% block title 'text' %}` has no content to wrap and is not matched.
      */
-    private const BLOCK_OPEN  = '/\{%[-~]?\s*block\s+(\w+)\s*[-~]?%\}/';
-    private const BLOCK_CLOSE = '/\{%[-~]?\s*endblock(?:\s+\w+)?\s*[-~]?%\}/';
+    private const string BLOCK_OPEN  = '/\{%[-~]?\s*block\s+(\w+)\s*[-~]?%\}/';
+    private const string BLOCK_CLOSE = '/\{%[-~]?\s*endblock(?:\s+\w+)?\s*[-~]?%\}/';
 
     /** Output extensions that are web pages. Only these get autoindex folders and HTML formatting. */
     public const HTML_EXTENSIONS = ['html', 'htm', 'php'];
@@ -144,7 +146,7 @@ class Page
     ): string {
         // If output name defined in page data, use that
         if (isset($pageData[self::OUTPUTKEY])) {
-            return '/' . ltrim($pageData[self::OUTPUTKEY], '/');
+            return '/' . ltrim(self::text($pageData[self::OUTPUTKEY], self::OUTPUTKEY), '/');
         }
 
         $parts = [];
@@ -183,7 +185,7 @@ class Page
         Config $config,
     ): string {
         if (isset($pageData[self::OUTPUTKEY])) {
-            return $pageData[self::OUTPUTKEY];
+            return self::text($pageData[self::OUTPUTKEY], self::OUTPUTKEY);
         }
 
         $parts = [];
@@ -201,6 +203,8 @@ class Page
 
     /**
      * @param array<string, mixed> $pageData
+     *
+     * @return array<string, mixed>
      */
     public static function computeMetadata(
         string $name,
@@ -227,7 +231,7 @@ class Page
             'depth'      => $depth,
             'isIndex'    => $isIndex,
             'parent'     => $dirname ? '/' . $dirname . '/' : '/',
-            'slug'       => strtolower((string) preg_replace('/[^a-z0-9]+/i', '-', $filename)),
+            'slug'       => strtolower((string)preg_replace('/[^a-z0-9]+/i', '-', $filename)),
         ];
     }
 
@@ -269,8 +273,21 @@ class Page
         if (self::NOLAYOUT !== $layout) {
             // Content Block Wrapper
             $this->addContentBlockWrapper();
-            $this->addContentLayout($layout);
+            $this->addContentLayout(self::text($layout, self::LAYOUTKEY));
         }
+    }
+
+    /**
+     * A value from front matter or proton.yml as text. YAML reads `output: 2024`
+     * as a number, and a name is always text.
+     */
+    public static function text(mixed $value, string $key): string
+    {
+        if (!is_scalar($value)) {
+            throw new Exceptions\BuildException("The `$key` value of a page must be text.");
+        }
+
+        return (string)$value;
     }
 
     private function addContentLayout(string $layout): void

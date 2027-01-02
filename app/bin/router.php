@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // Router script for PHP built-in server with live reload support.
 // Used by DevServer — not meant to be run directly.
 

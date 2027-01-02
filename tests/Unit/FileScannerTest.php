@@ -146,3 +146,97 @@ test('subsequent scans update baseline', function (): void {
     expect($changes3)->toHaveCount(1);
     expect($changes3[0]['path'])->toContain('second.html');
 });
+
+// --- saves within the same second ---
+// A file's time has whole seconds. A file saved twice in one second keeps its
+// time, so the scanner also compares the content of files that were saved recently.
+
+/**
+ * A scanner with a clock the test sets.
+ *
+ * @param string[] $paths
+ */
+function scannerWithClock(array $paths, int $time): FileScanner
+{
+    return new class($paths, $time) extends FileScanner {
+        public function __construct(array $paths, public int $clock)
+        {
+            parent::__construct($paths);
+        }
+
+        #[Override]
+        protected function now(): int
+        {
+            return $this->clock;
+        }
+    };
+}
+
+test('scan detects a second save within the same second', function (): void {
+    $file = $this->createPage('index.html', '<h1>Home</h1>');
+    $time = time();
+    touch($file, $time);
+
+    $scanner = scannerWithClock([$this->tempDir . '/src/pages'], $time);
+    $scanner->snapshot();
+
+    // Same length and same time: only the content tells
+    file_put_contents($file, '<h1>Hume</h1>');
+    touch($file, $time);
+
+    $changes = $scanner->scan();
+    expect($changes)->toHaveCount(1);
+    expect($changes[0]['type'])->toBe(FileScanner::EVENT_FILE_UPDATED);
+    expect($changes[0]['path'])->toContain('index.html');
+
+    // And it is reported once
+    expect($scanner->scan())->toBe([]);
+});
+
+test('scan detects a save in the same second as the scan before it', function (): void {
+    $file = $this->createPage('index.html', '<h1>One</h1>');
+    $time = time();
+    touch($file, $time - 60);
+
+    $scanner = scannerWithClock([$this->tempDir . '/src/pages'], $time);
+    $scanner->snapshot();
+
+    file_put_contents($file, '<h1>Two</h1>');
+    touch($file, $time);
+    expect($scanner->scan())->toHaveCount(1);
+
+    file_put_contents($file, '<h1>Six</h1>');
+    touch($file, $time);
+    expect($scanner->scan())->toHaveCount(1);
+});
+
+test('a recently saved file is not reported when it gets older', function (): void {
+    $file = $this->createPage('index.html', '<h1>Home</h1>');
+    $time = time();
+    touch($file, $time);
+
+    $scanner = scannerWithClock([$this->tempDir . '/src/pages'], $time);
+    $scanner->snapshot();
+
+    expect($scanner->scan())->toBe([]);
+
+    $scanner->clock = $time + 60;
+    expect($scanner->scan())->toBe([]);
+    expect($scanner->scan())->toBe([]);
+});
+
+test('scan does not read files that were not saved recently', function (): void {
+    $file = $this->createPage('index.html', '<h1>Home</h1>');
+    $time = time();
+    touch($file, $time - 60);
+
+    $scanner = scannerWithClock([$this->tempDir . '/src/pages'], $time);
+    $scanner->snapshot();
+
+    // Cannot happen on its own: a save now gives the file the time of now.
+    // It shows that an old file is compared by its time only.
+    file_put_contents($file, '<h1>Hume</h1>');
+    touch($file, $time - 60);
+
+    expect($scanner->scan())->toBe([]);
+});

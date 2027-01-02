@@ -34,6 +34,32 @@ jobs:
       - name: PHP_CodeSniffer
         run: composer sniffer:check
 
+  quality:
+    name: Static analysis and mess detection
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate
+
+      - run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Audit PHP dependencies
+        run: composer audit --abandoned=report
+
+      - name: Static analysis
+        run: composer stan
+
+      # Reports only violations that are not in phpmd.baseline.xml.
+      - name: Mess detection
+        run: composer md
+
   phar:
     name: Build the PHAR and smoke test it
     # bin/build.sh uses the BSD form of `sed -i`, so it runs on macOS only.

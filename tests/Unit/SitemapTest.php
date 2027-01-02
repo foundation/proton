@@ -197,8 +197,8 @@ test('a page made with autoindex is left out by its name or by its file', functi
 
 test('a pattern is not a regular expression and does not match part of a name', function (): void {
     $paths = sitemapPaths($this, [
-        'a.b/index.html' => PAGE,
-        'axb/index.html' => PAGE,
+        'a.b/index.html'  => PAGE,
+        'axb/index.html'  => PAGE,
         'examples/x.html' => PAGE,
     ], ['sitemapExclude' => ['a.b', 'exam', 'x.html']]);
 

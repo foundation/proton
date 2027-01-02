@@ -72,7 +72,7 @@ test('TOC strips inline HTML from heading text', function (): void {
 test('convert resets TOC between calls', function (): void {
     $converter = new MarkdownConverter();
 
-    $converter->convert("## First");
+    $converter->convert('## First');
     expect($converter->getToc())->toHaveCount(1);
 
     $converter->convert("## Alpha\n\n## Beta");
@@ -82,7 +82,7 @@ test('convert resets TOC between calls', function (): void {
 
 test('resetToc clears the TOC', function (): void {
     $converter = new MarkdownConverter();
-    $converter->convert("## Something");
+    $converter->convert('## Something');
 
     expect($converter->getToc())->toHaveCount(1);
 

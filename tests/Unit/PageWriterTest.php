@@ -2,9 +2,18 @@
 
 use App\Proton\Config;
 use App\Proton\Data;
+use App\Proton\LiveReload;
 use App\Proton\Page;
 use App\Proton\PageWriter;
 use Tests\Helpers\TestFixtures;
+use Twig\Environment;
+use Twig\Extra\Markdown\MarkdownExtension;
+use Twig\Extra\Markdown\MarkdownRuntime;
+use Twig\Extra\Markdown\MichelfMarkdown;
+use Twig\Loader\ArrayLoader;
+use Twig\Loader\ChainLoader;
+use Twig\Loader\FilesystemLoader;
+use Twig\RuntimeLoader\RuntimeLoaderInterface;
 
 uses(TestFixtures::class);
 
@@ -17,28 +26,28 @@ afterEach(function (): void {
     $this->tearDownTempProject();
 });
 
-function createTwig(Config $config, Page $page): Twig\Environment
+function createTwig(Config $config, Page $page): Environment
 {
     $paths = $config->settings->paths;
 
-    $templateLoader = new Twig\Loader\FilesystemLoader([
+    $templateLoader = new FilesystemLoader([
         $paths->partials,
         $paths->macros,
     ]);
     $templateLoader->addPath($paths->pages, 'pages');
     $templateLoader->addPath($paths->layouts, 'layouts');
 
-    $pageLoader  = new Twig\Loader\ArrayLoader(["@pages/{$page->name}" => $page->content]);
-    $chainLoader = new Twig\Loader\ChainLoader([$pageLoader, $templateLoader]);
+    $pageLoader  = new ArrayLoader(["@pages/{$page->name}" => $page->content]);
+    $chainLoader = new ChainLoader([$pageLoader, $templateLoader]);
 
-    $twig = new Twig\Environment($chainLoader, ['cache' => false]);
-    $twig->addExtension(new Twig\Extra\Markdown\MarkdownExtension());
-    $twig->addRuntimeLoader(new class implements Twig\RuntimeLoader\RuntimeLoaderInterface {
+    $twig = new Environment($chainLoader, ['cache' => false]);
+    $twig->addExtension(new MarkdownExtension());
+    $twig->addRuntimeLoader(new class implements RuntimeLoaderInterface {
         public function load(string $class): ?object
         {
-            if ($class === Twig\Extra\Markdown\MarkdownRuntime::class) {
-                return new Twig\Extra\Markdown\MarkdownRuntime(
-                    new Twig\Extra\Markdown\MichelfMarkdown()
+            if ($class === MarkdownRuntime::class) {
+                return new MarkdownRuntime(
+                    new MichelfMarkdown()
                 );
             }
 
@@ -457,7 +466,7 @@ test('a page has no live reload script by default', function (): void {
 test('a page gets the live reload script when watch asks for it', function (): void {
     $output = writtenPage($this, 'index.html', '<html><body><p>Hi</p></body></html>', true);
 
-    expect($output)->toContain('<script ' . App\Proton\LiveReload::MARKER . '>');
+    expect($output)->toContain('<script ' . LiveReload::MARKER . '>');
     expect($output)->toContain('localhost:8000');
     expect($output)->toMatch('#</script>\s*</body>#');
 });
@@ -465,7 +474,7 @@ test('a page gets the live reload script when watch asks for it', function (): v
 test('a minified page gets the live reload script', function (): void {
     $output = writtenPage($this, 'index.html', '<html><body><p>Hi</p></body></html>', true, ['minify' => true, 'pretty' => false]);
 
-    expect($output)->toContain(App\Proton\LiveReload::MARKER);
+    expect($output)->toContain(LiveReload::MARKER);
     expect($output)->toContain('localhost:8000');
 });
 
@@ -473,4 +482,16 @@ test('a page that is not HTML never gets the live reload script', function (): v
     $output = writtenPage($this, 'robots.txt', "User-agent: *\nAllow: /\n", true);
 
     expect($output)->toBe("User-agent: *\nAllow: /\n");
+});
+
+test('a page with a number as its output name is written under that name', function (): void {
+    $this->createLayout('default.html', '<html><body>{% block content %}{% endblock %}</body></html>');
+    $this->createPage('year.html', '<p>Year</p>', ['output' => 2024]);
+
+    $config = new Config();
+    $data   = new Data($config);
+    $page   = new Page('year.html', $config, $data);
+    new PageWriter($page, createTwig($config, $page), $config)->savePage();
+
+    expect(file_exists($this->tempDir . '/dist/2024'))->toBeTrue();
 });

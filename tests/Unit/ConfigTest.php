@@ -1,6 +1,7 @@
 <?php
 
 use App\Proton\Config;
+use Symfony\Component\Yaml\Yaml;
 use Tests\Helpers\TestFixtures;
 
 uses(TestFixtures::class);
@@ -133,7 +134,7 @@ test('a new config file does not contain the devserver setting', function (): vo
     $config = new Config();
     $config->initConfigFile();
 
-    $written = Symfony\Component\Yaml\Yaml::parseFile($this->tempDir . '/proton.yml');
+    $written = Yaml::parseFile($this->tempDir . '/proton.yml');
 
     expect($written)->not->toHaveKey('devserver');
     expect($written)->toHaveKey('port');
@@ -194,4 +195,17 @@ test('writeLiveReloadIntoPages points pages at the dev server port', function ()
     $config->writeLiveReloadIntoPages();
 
     expect($config->liveReloadEndpoint)->toBe('http://localhost:3000/__reload');
+});
+
+test('a number as a path or as the default layout is read as text', function (): void {
+    $this->createConfigFile([
+        'layouts' => ['default' => 404, 'rules' => ['blog' => 2024]],
+        'paths'   => ['dist' => 2024],
+    ]);
+
+    $settings = new Config()->settings;
+
+    expect($settings->layouts->default)->toBe('404');
+    expect($settings->layouts->rules)->toBe(['blog' => '2024']);
+    expect($settings->paths->dist)->toBe('2024');
 });

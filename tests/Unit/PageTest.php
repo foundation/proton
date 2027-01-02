@@ -2,6 +2,7 @@
 
 use App\Proton\Config;
 use App\Proton\Data;
+use App\Proton\Exceptions\BuildException;
 use App\Proton\Page;
 use Tests\Helpers\TestFixtures;
 
@@ -462,7 +463,7 @@ test('non-existent page throws BuildException', function (): void {
     $data   = new Data($config);
 
     expect(fn () => new Page('nonexistent.html', $config, $data))
-        ->toThrow(App\Proton\Exceptions\BuildException::class);
+        ->toThrow(BuildException::class);
 });
 
 test('page with empty front matter has empty page data', function (): void {
@@ -512,7 +513,7 @@ test('front matter with non-boolean draft is preserved as-is', function (): void
 // --- markdown formatting edge cases ---
 
 test('markdown with user-defined blocks gets markdown filter on each block', function (): void {
-    $content = "{% block sidebar %}## Sidebar{% endblock %}{% block content %}## Main{% endblock %}";
+    $content = '{% block sidebar %}## Sidebar{% endblock %}{% block content %}## Main{% endblock %}';
     $this->createPage('multi.md', $content);
 
     $config = new Config();
@@ -690,4 +691,36 @@ test('page.slug normalizes filename', function (): void {
     $page   = new Page('my-cool_page.html', $config, $data);
 
     expect($page->data['page']['slug'])->toBe('my-cool-page');
+});
+
+// --- values from YAML that are not text ---
+// YAML reads `output: 2024` as a number. Proton's files declare strict types,
+// so a number must be turned into text where it comes in, not where it is used.
+
+test('a number as the output name in front matter names the page', function (): void {
+    $this->createPage('year.html', '<p>Year</p>', ['output' => 2024]);
+
+    $config = new Config();
+    $page   = new Page('year.html', $config, new Data($config));
+
+    expect($page->data['page']['url'])->toBe('/2024');
+    expect($page->data['page']['outputPath'])->toBe('2024');
+});
+
+test('a number as the layout name in front matter names the layout', function (): void {
+    $this->createPage('index.html', '<p>Home</p>', ['layout' => 404]);
+
+    $config = new Config();
+    $page   = new Page('index.html', $config, new Data($config));
+
+    expect($page->content)->toContain('{% extends "@layouts/404" %}');
+});
+
+test('a list as the output name in front matter is a build error', function (): void {
+    $this->createPage('index.html', '<p>Home</p>', ['output' => ['a', 'b']]);
+
+    $config = new Config();
+
+    expect(fn (): Page => new Page('index.html', $config, new Data($config)))
+        ->toThrow(BuildException::class, 'The `output` value of a page must be text.');
 });

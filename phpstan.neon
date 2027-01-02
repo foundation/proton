@@ -2,6 +2,7 @@ parameters:
   level: 8
   inferPrivatePropertyTypeFromConstructor: true
   reportUnmatchedIgnoredErrors: false
+  checkMissingOverrideMethodAttribute: true
   paths:
     - app
     - config

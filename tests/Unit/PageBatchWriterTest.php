@@ -2,9 +2,14 @@
 
 use App\Proton\Config;
 use App\Proton\Data;
+use App\Proton\LiveReload;
 use App\Proton\Page;
 use App\Proton\PageBatchWriter;
 use Tests\Helpers\TestFixtures;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+use Twig\Loader\ChainLoader;
+use Twig\Loader\FilesystemLoader;
 
 uses(TestFixtures::class);
 
@@ -16,21 +21,21 @@ afterEach(function (): void {
     $this->tearDownTempProject();
 });
 
-function createBatchTwig(Config $config, Page $page): Twig\Environment
+function createBatchTwig(Config $config, Page $page): Environment
 {
     $paths = $config->settings->paths;
 
-    $templateLoader = new Twig\Loader\FilesystemLoader([
+    $templateLoader = new FilesystemLoader([
         $paths->partials,
         $paths->macros,
     ]);
     $templateLoader->addPath($paths->pages, 'pages');
     $templateLoader->addPath($paths->layouts, 'layouts');
 
-    $pageLoader  = new Twig\Loader\ArrayLoader(["@pages/{$page->name}" => $page->content]);
-    $chainLoader = new Twig\Loader\ChainLoader([$pageLoader, $templateLoader]);
+    $pageLoader  = new ArrayLoader(["@pages/{$page->name}" => $page->content]);
+    $chainLoader = new ChainLoader([$pageLoader, $templateLoader]);
 
-    return new Twig\Environment($chainLoader, ['cache' => false]);
+    return new Environment($chainLoader, ['cache' => false]);
 }
 
 test('batch writer creates file for each batch item', function (): void {
@@ -265,6 +270,6 @@ test('batch pages get the live reload script when watch asks for it', function (
 
     foreach (['alice', 'bob'] as $member) {
         $output = (string)file_get_contents($this->tempDir . "/dist/$member/index.html");
-        expect(substr_count($output, App\Proton\LiveReload::MARKER))->toBe(1);
+        expect(substr_count($output, LiveReload::MARKER))->toBe(1);
     }
 });

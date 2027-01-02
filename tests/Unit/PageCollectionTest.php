@@ -1,7 +1,6 @@
 <?php
 
 use App\Proton\Config;
-use App\Proton\Page;
 use App\Proton\PageCollection;
 use Tests\Helpers\TestFixtures;
 

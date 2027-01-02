@@ -32,6 +32,12 @@ chmod +x proton
 mv proton /usr/local/bin/
 ```
 
+To update a PHAR you downloaded:
+
+```sh
+proton self-update
+```
+
 ## Composer
 
 You can also install Proton globally via [Composer](https://getcomposer.org):
@@ -55,3 +61,11 @@ export PATH="$(composer global config bin-dir --absolute):$PATH"
 ```
 
 Run Proton with the `proton` command from that directory. Do not run the files inside `vendor/foundation/proton` directly.
+
+To update to the latest version:
+
+```sh
+composer global require foundation/proton -W
+```
+
+`composer global update` does not move Proton to a new 0.x version. [Updating Proton](update.md#composer) explains why.

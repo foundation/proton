@@ -6,6 +6,7 @@ use App\Proton\Config;
 use App\Proton\Data;
 use App\Proton\FilesystemManager;
 use App\Proton\NullOutput;
+use App\Proton\Output;
 use App\Proton\PageManager;
 use Tests\Helpers\TestFixtures;
 
@@ -143,7 +144,7 @@ test('build prints build summary', function (): void {
     $this->createAsset('style.css', 'body{}');
 
     $messages = [];
-    $output   = new class($messages) implements App\Proton\Output {
+    $output   = new class($messages) implements Output {
         /** @param string[] $messages */
         public function __construct(private array &$messages)
         {

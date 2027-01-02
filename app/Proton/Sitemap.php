@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 // ---------------------------------------------------------------------------------
@@ -11,10 +13,10 @@ class Sitemap
     public const EXTS    = ['html', 'php'];
 
     /** How much of a file is read to look for a robots tag. A head is rarely this long. */
-    private const HEAD_BYTES = 262144;
+    private const int HEAD_BYTES = 262144;
 
     /** @var string[] The `sitemapExclude` patterns as regular expressions */
-    private array $exclude;
+    private readonly array $exclude;
 
     public function __construct(protected Config $config, protected FilesystemManager $fsManager)
     {
