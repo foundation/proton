@@ -48,6 +48,8 @@ composer global require foundation/proton
 
 Composer needs PHP 8.4.1 or later to install Proton.
 
+On Windows, Proton also needs the `fileinfo` extension of PHP, which is off in a new PHP install. To turn it on, remove the `;` in front of `extension=fileinfo` in your `php.ini`. This applies to the PHAR download too.
+
 Make sure the Composer global bin directory is in your `PATH`. Its location depends on your system. To find it, run:
 
 ```sh
