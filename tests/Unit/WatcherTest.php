@@ -8,6 +8,7 @@ use App\Proton\DevServer;
 use App\Proton\FileScanner;
 use App\Proton\FilesystemManager;
 use App\Proton\NullOutput;
+use App\Proton\Output;
 use App\Proton\PageManager;
 use App\Proton\Watcher;
 use Tests\Helpers\TestFixtures;
@@ -274,7 +275,7 @@ test('rebuild reports a failed build and keeps the watcher alive', function (): 
     $builder = Mockery::mock(Builder::class);
     $builder->shouldReceive('compilePages')->once()->andThrow(new RuntimeException('Unexpected end of template in "header.html" at line 1.'));
 
-    $output = new class implements App\Proton\Output {
+    $output = new class implements Output {
         /** @var string[] */
         public array $errors = [];
 

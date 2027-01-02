@@ -1,6 +1,7 @@
 <?php
 
 use App\Proton\Config;
+use Symfony\Component\Yaml\Yaml;
 use Tests\Helpers\TestFixtures;
 
 uses(TestFixtures::class);
@@ -133,7 +134,7 @@ test('a new config file does not contain the devserver setting', function (): vo
     $config = new Config();
     $config->initConfigFile();
 
-    $written = Symfony\Component\Yaml\Yaml::parseFile($this->tempDir . '/proton.yml');
+    $written = Yaml::parseFile($this->tempDir . '/proton.yml');
 
     expect($written)->not->toHaveKey('devserver');
     expect($written)->toHaveKey('port');

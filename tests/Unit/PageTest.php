@@ -2,6 +2,7 @@
 
 use App\Proton\Config;
 use App\Proton\Data;
+use App\Proton\Exceptions\BuildException;
 use App\Proton\Page;
 use Tests\Helpers\TestFixtures;
 
@@ -462,7 +463,7 @@ test('non-existent page throws BuildException', function (): void {
     $data   = new Data($config);
 
     expect(fn () => new Page('nonexistent.html', $config, $data))
-        ->toThrow(App\Proton\Exceptions\BuildException::class);
+        ->toThrow(BuildException::class);
 });
 
 test('page with empty front matter has empty page data', function (): void {
@@ -512,7 +513,7 @@ test('front matter with non-boolean draft is preserved as-is', function (): void
 // --- markdown formatting edge cases ---
 
 test('markdown with user-defined blocks gets markdown filter on each block', function (): void {
-    $content = "{% block sidebar %}## Sidebar{% endblock %}{% block content %}## Main{% endblock %}";
+    $content = '{% block sidebar %}## Sidebar{% endblock %}{% block content %}## Main{% endblock %}';
     $this->createPage('multi.md', $content);
 
     $config = new Config();

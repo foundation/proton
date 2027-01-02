@@ -2,6 +2,7 @@
 
 use App\Proton\Config;
 use App\Proton\Data;
+use App\Proton\Exceptions\ConfigException;
 use Tests\Helpers\TestFixtures;
 
 uses(TestFixtures::class);
@@ -203,7 +204,7 @@ test('invalid json data file throws ConfigException', function (): void {
 
     $config = new Config();
 
-    expect(fn (): Data => new Data($config))->toThrow(App\Proton\Exceptions\ConfigException::class);
+    expect(fn (): Data => new Data($config))->toThrow(ConfigException::class);
 });
 
 test('unsupported data file extensions are ignored', function (): void {
@@ -226,7 +227,7 @@ test('invalid yaml data file throws ConfigException', function (): void {
     // Use clearly broken YAML
     file_put_contents($this->tempDir . '/src/data/bad.yml', "key: value\n  bad indent: here\n    worse: there");
 
-    expect(fn (): Data => new Data($config))->toThrow(App\Proton\Exceptions\ConfigException::class);
+    expect(fn (): Data => new Data($config))->toThrow(ConfigException::class);
 });
 
 test('empty yaml data file does not crash', function (): void {

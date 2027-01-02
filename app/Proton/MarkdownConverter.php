@@ -8,7 +8,7 @@ use Twig\Extra\Markdown\MarkdownInterface;
 
 class MarkdownConverter implements MarkdownInterface
 {
-    private MarkdownExtra $converter;
+    private readonly MarkdownExtra $converter;
 
     /** @var array<int, array{id: string, text: string, level: int}> */
     private array $toc = [];
@@ -18,7 +18,7 @@ class MarkdownConverter implements MarkdownInterface
         $this->converter            = new MarkdownExtra();
         $this->converter->hard_wrap = true;
 
-        $highlighter = new Highlighter();
+        $highlighter                              = new Highlighter();
         $this->converter->code_block_content_func = function (string $code, string $language) use ($highlighter): string {
             if ($language === '') {
                 return htmlspecialchars($code, ENT_NOQUOTES);
@@ -47,7 +47,7 @@ class MarkdownConverter implements MarkdownInterface
 
     public function convert(string $body): string
     {
-        $this->toc = [];
+        $this->toc  = [];
         $html       = $this->converter->transform($body);
 
         // Extract h2 headings with their IDs for the table of contents

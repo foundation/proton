@@ -2,6 +2,10 @@
 
 namespace App\Proton;
 
+use Gajus\Dindent\Indenter;
+use Twig\Environment;
+use WyriHaximus\HtmlCompress\Factory;
+
 // ---------------------------------------------------------------------------------
 // Proton Distributor
 // ---------------------------------------------------------------------------------
@@ -15,12 +19,12 @@ class PageWriter
      * starts first wins: a comment mark inside a script belongs to the script,
      * and a script or <pre> inside a comment belongs to the comment.
      */
-    private const KEEP_AS_WRITTEN = '/<!--.*?-->|<pre\b[^>]*>.*?<\/pre>|<script\b[^>]*>.*?<\/script>/si';
+    private const string KEEP_AS_WRITTEN = '/<!--.*?-->|<pre\b[^>]*>.*?<\/pre>|<script\b[^>]*>.*?<\/script>/si';
 
     protected string $output;
     protected string $path;
 
-    public function __construct(protected Page $page, protected \Twig\Environment $twig, protected Config $config)
+    public function __construct(protected Page $page, protected Environment $twig, protected Config $config)
     {
         $this->output = $this->render($this->page->data);
         $this->path   = $this->buildPagePath();
@@ -52,7 +56,7 @@ class PageWriter
         }
 
         if ($this->config->settings->minify) {
-            $parser       = \WyriHaximus\HtmlCompress\Factory::constructSmallest();
+            $parser       = Factory::constructSmallest();
             $this->output = $parser->compress($this->output);
         } elseif ($this->config->settings->pretty) {
             $this->output = $this->indentHtml($this->output);
@@ -95,11 +99,11 @@ class PageWriter
             return $placeholder;
         }, $html) ?? $html;
 
-        $indenter = new \Gajus\Dindent\Indenter();
+        $indenter = new Indenter();
         // Set headers to inline style for nicer pretty output
         $inline = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
         foreach ($inline as $tag) {
-            $indenter->setElementType($tag, \Gajus\Dindent\Indenter::ELEMENT_TYPE_INLINE); // @phpstan-ignore argument.type (library PHPDoc incorrectly types the constant)
+            $indenter->setElementType($tag, Indenter::ELEMENT_TYPE_INLINE); // @phpstan-ignore argument.type (library PHPDoc incorrectly types the constant)
         }
 
         return str_replace(array_keys($kept), array_values($kept), $indenter->indent($html));

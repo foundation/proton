@@ -152,7 +152,7 @@ test('stylesheetAsync generates async link without integrity by default', functi
 
     $hash = substr(md5($content), 0, 8);
 
-    expect($tag)->toContain("media=\"print\"");
+    expect($tag)->toContain('media="print"');
     expect($tag)->toContain("onload=\"this.media='all';\"");
     expect($tag)->toContain("cache=$hash");
     expect($tag)->not->toContain('integrity');
@@ -169,7 +169,7 @@ test('stylesheetAsync includes integrity when enabled', function (): void {
     $hash      = substr(md5($content), 0, 8);
     $integrity = 'sha384-' . base64_encode(hash('sha384', $content, true));
 
-    expect($tag)->toContain("media=\"print\"");
+    expect($tag)->toContain('media="print"');
     expect($tag)->toContain("cache=$hash");
     expect($tag)->toContain("integrity=\"$integrity\"");
     expect($tag)->toContain('<noscript>');
@@ -179,7 +179,7 @@ test('stylesheetAsync omits integrity for missing file', function (): void {
     $hasher = new FileHasher($this->tempDir);
     $tag    = $hasher->stylesheetAsync('/assets/css/missing.css');
 
-    expect($tag)->toContain("media=\"print\"");
+    expect($tag)->toContain('media="print"');
     expect($tag)->toContain('<noscript>');
     expect($tag)->not->toContain('integrity');
     expect($tag)->not->toContain('cache=');

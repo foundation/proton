@@ -17,8 +17,8 @@ class Page
      * `{%- block name -%}`, `{%block name%}`, `{% endblock %}`, `{% endblock name %}`.
      * The short form `{% block title 'text' %}` has no content to wrap and is not matched.
      */
-    private const BLOCK_OPEN  = '/\{%[-~]?\s*block\s+(\w+)\s*[-~]?%\}/';
-    private const BLOCK_CLOSE = '/\{%[-~]?\s*endblock(?:\s+\w+)?\s*[-~]?%\}/';
+    private const string BLOCK_OPEN  = '/\{%[-~]?\s*block\s+(\w+)\s*[-~]?%\}/';
+    private const string BLOCK_CLOSE = '/\{%[-~]?\s*endblock(?:\s+\w+)?\s*[-~]?%\}/';
 
     /** Output extensions that are web pages. Only these get autoindex folders and HTML formatting. */
     public const HTML_EXTENSIONS = ['html', 'htm', 'php'];
@@ -227,7 +227,7 @@ class Page
             'depth'      => $depth,
             'isIndex'    => $isIndex,
             'parent'     => $dirname ? '/' . $dirname . '/' : '/',
-            'slug'       => strtolower((string) preg_replace('/[^a-z0-9]+/i', '-', $filename)),
+            'slug'       => strtolower((string)preg_replace('/[^a-z0-9]+/i', '-', $filename)),
         ];
     }
 

@@ -2,6 +2,8 @@
 
 use App\Proton\DevServer;
 use App\Proton\Exceptions\BuildException;
+use App\Proton\FilesystemManager;
+use App\Proton\LiveReload;
 
 test('uses the bundled router script when it is a real file', function (): void {
     $server = new DevServer('dist', 8123);
@@ -63,7 +65,7 @@ function makeDocRoot(): string
 
 function removeDocRoot(string $root): void
 {
-    App\Proton\FilesystemManager::removeDirectory($root);
+    FilesystemManager::removeDirectory($root);
 }
 
 // `php -S` writes a log line for every request. Nothing read that log, so the
@@ -163,7 +165,7 @@ test('a page on another server may read the reload endpoint', function (): void 
 
 test('the server does not add the script to a page that already has it', function (): void {
     $root = makeDocRoot();
-    $page = App\Proton\LiveReload::addTo('<html><body><p>Home</p></body></html>', 'http://localhost:1/__reload');
+    $page = LiveReload::addTo('<html><body><p>Home</p></body></html>', 'http://localhost:1/__reload');
     file_put_contents($root . '/dist/index.html', $page);
     $server = startServer($root . '/dist');
 

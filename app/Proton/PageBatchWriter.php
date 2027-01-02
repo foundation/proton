@@ -2,6 +2,8 @@
 
 namespace App\Proton;
 
+use Twig\Environment;
+
 // ---------------------------------------------------------------------------------
 // Proton Distributor
 // ---------------------------------------------------------------------------------
@@ -9,7 +11,7 @@ class PageBatchWriter extends PageWriter
 {
     protected string $batchkey;
 
-    public function __construct(Page $page, \Twig\Environment $twig, Config $config)
+    public function __construct(Page $page, Environment $twig, Config $config)
     {
         $this->config = $config;
         $this->page   = $page;
@@ -17,7 +19,7 @@ class PageBatchWriter extends PageWriter
     }
 
     /** @var string[] Fields computed by Page::computeMetadata that must be rebuilt per batch item */
-    private const COMPUTED_FIELDS = [
+    private const array COMPUTED_FIELDS = [
         'url', 'canonical', 'title', 'filename', 'dirname', 'ext',
         'path', 'outputPath', 'depth', 'isIndex', 'parent', 'slug',
     ];
@@ -27,7 +29,7 @@ class PageBatchWriter extends PageWriter
         $batchkey  = $this->page->getPageData(Page::BATCHKEY);
         $batchData = $this->page->getData($batchkey);
         foreach ($batchData as $key => $props) {
-            $this->batchkey = (string) $key;
+            $this->batchkey = (string)$key;
 
             // merge batch data into the global data batch key
             $data          = $this->page->data;

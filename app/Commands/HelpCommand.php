@@ -3,6 +3,8 @@
 namespace App\Commands;
 
 use LaravelZero\Framework\Commands\Command;
+use Symfony\Component\Console\Application;
+use Symfony\Component\Console\Helper\DescriptorHelper;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -42,9 +44,9 @@ class HelpCommand extends Command
 
         // If asking for help on a specific command, delegate to Symfony's helper
         $app = $this->getApplication();
-        if ($commandName !== 'help' && $app instanceof \Symfony\Component\Console\Application) {
+        if ($commandName !== 'help' && $app instanceof Application) {
             $command = $app->find($commandName);
-            $helper  = new \Symfony\Component\Console\Helper\DescriptorHelper();
+            $helper  = new DescriptorHelper();
             $helper->describe($output, $command);
 
             return 0;

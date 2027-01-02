@@ -1,16 +1,21 @@
 <?php
 
+use App\Proton\ConsoleOutput;
+use App\Proton\NullOutput;
+use App\Proton\Output;
+use LaravelZero\Framework\Commands\Command;
+
 arch('Proton exceptions extend RuntimeException')
     ->expect('App\Proton\Exceptions')
     ->toExtend(RuntimeException::class);
 
 arch('Output implementations implement Output interface')
-    ->expect(App\Proton\ConsoleOutput::class)
-    ->toImplement(App\Proton\Output::class);
+    ->expect(ConsoleOutput::class)
+    ->toImplement(Output::class);
 
 arch('NullOutput implements Output interface')
-    ->expect(App\Proton\NullOutput::class)
-    ->toImplement(App\Proton\Output::class);
+    ->expect(NullOutput::class)
+    ->toImplement(Output::class);
 
 arch('Settings DTOs are not extended')
     ->expect('App\Proton\Settings')
@@ -22,13 +27,13 @@ arch('Proton classes do not use echo')
 
 arch('Commands extend Laravel Command')
     ->expect('App\Commands')
-    ->toExtend(LaravelZero\Framework\Commands\Command::class);
+    ->toExtend(Command::class);
 
 arch('Only Commands and ConsoleOutput depend on Command class')
-    ->expect(LaravelZero\Framework\Commands\Command::class)
+    ->expect(Command::class)
     ->toOnlyBeUsedIn([
         'App\Commands',
-        App\Proton\ConsoleOutput::class,
+        ConsoleOutput::class,
     ]);
 
 arch('Proton classes use custom exceptions not raw Exception')

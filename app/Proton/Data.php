@@ -3,6 +3,7 @@
 namespace App\Proton;
 
 use App\Proton\Exceptions\ConfigException;
+use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 /** @phpstan-type DataArray array<string, mixed> */
@@ -121,7 +122,7 @@ class Data
 
         try {
             $data = Yaml::parseFile($path);
-        } catch (\Symfony\Component\Yaml\Exception\ParseException $e) {
+        } catch (ParseException $e) {
             throw new ConfigException("Failed to parse data file '$path': " . $e->getMessage(), 0, $e);
         }
 

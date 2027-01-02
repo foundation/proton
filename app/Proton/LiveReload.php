@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Proton;
 
 /**
@@ -15,7 +17,7 @@ namespace App\Proton;
 final class LiveReload
 {
     /** The attribute that marks the script, so that a page never gets it twice. */
-    public const MARKER = 'data-proton-reload';
+    public const string MARKER = 'data-proton-reload';
 
     public static function endpoint(int $port): string
     {
