@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Usage: ./bin/smoke.sh [path-to-phar]
-# Runs a built PHAR the way a user would: version, command list, help, init,
+# Runs a built PHAR the way a user would: version, command list, help, init
+# (also with a template URL that must not reach a shell),
 # build, and watch with the dev server, with and without the externalServer
 # setting. Exits with 1 on the first failure.
 # The port for the watch check can be set with PROTON_SMOKE_PORT.
@@ -88,6 +89,19 @@ done
 
 echo "==> Help for a command"
 php "$PHAR" build --help | grep --quiet "Build all pages" || fail "build --help does not show the help for build"
+
+echo "==> Init with a template"
+# The URL is one argument for git and must never reach a shell, where its `;`
+# would run `touch`. Nothing listens on port 9, so the clone fails at once.
+mkdir "$WORK/template"
+cd "$WORK/template"
+if LC_ALL=C php "$PHAR" init --template 'http://127.0.0.1:9/x;touch${IFS}INJECTED;#git' > "$WORK/template.log" 2>&1; then
+    cat "$WORK/template.log" >&2
+    fail "init --template reports success for a clone that cannot work"
+fi
+grep --quiet "Cloning into" "$WORK/template.log" || { cat "$WORK/template.log" >&2; fail "init --template did not start git"; }
+grep --quiet "Could not clone" "$WORK/template.log" || { cat "$WORK/template.log" >&2; fail "init --template does not report the failed clone"; }
+[ -z "$(ls -A)" ] || fail "init --template with shell characters in the URL left files behind: $(ls -A)"
 
 echo "==> Init"
 cd "$WORK"
