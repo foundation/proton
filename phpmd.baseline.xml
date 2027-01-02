@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<phpmd-baseline>
+  <violation rule="PHPMD\Rule\Design\CouplingBetweenObjects" file="app/Proton/PageManager.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveParameterList" file="app/Proton/Settings/Settings.php" method="__construct"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Proton/Watcher.php" method="processBatch"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Proton/Watcher.php" method="processBatch"/>
+</phpmd-baseline>

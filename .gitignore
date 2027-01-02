@@ -13,3 +13,5 @@ composer.lock
 
 .DS_Store
 ROADMAP.md
+.phpmd.cache.php
+.phpmd-tests.cache.php

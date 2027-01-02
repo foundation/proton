@@ -61,12 +61,9 @@
         "cs": "php-cs-fixer fix --dry-run --format=txt --verbose --diff --config=.php-cs-fixer.php",
         "cs:fix": "php-cs-fixer fix --config=.php-cs-fixer.php",
         "stan": "phpstan analyse -c phpstan.neon --no-ansi --no-progress --memory-limit 2G",
-        "md:app": "phpmd app ansi phpmd.xml",
-        "md:tests": "phpmd tests ansi phpmd.xml",
-        "md": [
-            "@md:app",
-            "@md:tests"
-        ],
+        "md": "phpmd analyze app config --format=ansi --no-progress --cache --cache-file=.phpmd.cache.php",
+        "md:tests": "phpmd analyze tests --format=ansi --no-progress --cache --cache-file=.phpmd-tests.cache.php",
+        "md:baseline": "phpmd analyze app config --format=ansi --no-progress --update-baseline",
         "sniffer:check": "phpcs --standard=phpcbf.xml",
         "sniffer:fix": "phpcbf --standard=phpcbf.xml",
         "rector": "rector --dry-run",
@@ -76,6 +73,7 @@
         "quality": [
             "@cs",
             "@stan",
+            "@md",
             "@rector",
             "@sniffer:check"
         ],
